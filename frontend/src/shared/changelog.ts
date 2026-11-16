@@ -8,6 +8,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.17',
+    date: '2026-11-16',
+    title: 'Sayt: ixcham tariflar va oylik kalendar',
+    changes: [
+      { area: 'obroagency.uz', items: ['«Bir oyingiz qanday ko‘rinadi?» kalendari qaytdi: tarif tanlansa, oyda Reels, post va stories qaysi kunlarga tushishi ko‘rinadi', 'Tarif kartochkalari ixcham, hamma joyda bir tartibda (arzondan qimmatga); har birida «Oyni ko‘rish» tugmasi', 'Telefon, planshet va kompyuterda tartibga keltirildi: sarlavha bo‘lim nomlarini to‘smaydi, matnlar kesilmaydi'] },
+    ],
+  },
+  {
     version: '1.16',
     date: '2026-11-14',
     title: 'Sayt telefonda sodda',

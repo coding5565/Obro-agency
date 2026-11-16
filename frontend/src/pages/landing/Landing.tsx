@@ -1,6 +1,6 @@
 import { ArrowRight, BarChart3, CalendarCheck, Check, ChevronDown, Clapperboard, Copy, Image, LogIn, MapPin, Menu, Phone, Play, Plus, RotateCcw, Sparkles, Target, UserRound, Video, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../shared/auth/AuthProvider'
 import { InstallApp } from '../../shared/InstallApp'
@@ -95,7 +95,7 @@ function Hero() {
   return (
     <section id="bosh" className="relative isolate overflow-hidden bg-gold text-ink">
       <TargetMark size={460} color="#121210" className="pointer-events-none absolute -top-24 -right-40 -z-10 opacity-[0.07] sm:-right-24" />
-      <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-[calc(env(safe-area-inset-top)+84px)] pb-4 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-[calc(env(safe-area-inset-top)+132px)] lg:pb-16">
+      <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-[calc(env(safe-area-inset-top)+80px)] pb-4 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-[calc(env(safe-area-inset-top)+120px)] lg:pb-16">
         <div>
           <div className="mono mb-3 text-[11px] tracking-[0.16em] uppercase sm:text-[12px]">SMM agentlik · Farg‘ona</div>
           <h1 className="display text-[clamp(38px,11vw,96px)]">Mijozingiz<br /><span className="serif text-[1.14em]">nishonda.</span></h1>
@@ -149,82 +149,145 @@ function Hero() {
   )
 }
 
-function TierCard({ tier }: { tier: Tier }) {
+const WEEK = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya']
+
+function spread(count: number, offset: number) {
+  return new Set(Array.from({ length: count }, (_, i) => Math.floor(((i + offset) * 30) / count) % 30))
+}
+
+// Tarif kartochkasi: ixcham. Hamma tarifda bor narsalar bir marta, bo'lim tagida yoziladi.
+function TierCard({ tier, onCalendar }: { tier: Tier; onCalendar: () => void }) {
   const best = tier.name === 'Standard'
+  const tags = [...tier.extras.map((e) => (e === TARGET ? 'Target sozlash' : e === PLAN ? 'Kontent-reja' : e)), ...(tier.studio ? ['Bonus: studiya'] : [])]
   return (
-    <article className={`flex flex-col rounded-[26px] p-5 sm:p-6 ${best ? 'bg-ink text-ivory ring-4 ring-gold' : 'bg-white shadow-card'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className={`block text-[12.5px] font-semibold ${best ? 'text-ivory/70' : 'text-text-2'}`}>{tier.stage}</span>
-          <h3 className="font-display text-[22px] font-bold">{tier.name}</h3>
+    <article className={`relative flex flex-col rounded-[22px] p-4 sm:p-5 ${best ? 'bg-ink text-ivory ring-4 ring-gold' : 'bg-white shadow-card'}`}>
+      <div className="flex items-start justify-between gap-3 sm:flex-col sm:gap-2">
+        <div className="min-w-0">
+          <span className={`block text-[12px] font-semibold ${best ? 'text-ivory/70' : 'text-text-2'}`}>{tier.stage}</span>
+          <h3 className="font-display text-[20px] leading-tight font-bold">{tier.name}</h3>
         </div>
-        {best && <span className="rounded-full bg-gold px-3 py-1.5 text-[11.5px] font-extrabold text-ink">Tavsiya etamiz</span>}
+        <div className="shrink-0 text-right sm:text-left">
+          {best && <span className="mb-1 inline-block rounded-full bg-gold px-2.5 py-1 text-[11px] font-extrabold text-ink sm:absolute sm:top-4 sm:right-4 sm:mb-0">Tavsiya etamiz</span>}
+          <div><span className="display text-[30px]">${tier.price}</span><span className={`text-[13px] font-bold ${best ? 'text-ivory/70' : 'text-text-2'}`}> /oy</span></div>
+        </div>
       </div>
-      <div className="mt-2">
-        <span className="display text-[44px]">${tier.price}</span>
-        <span className={`font-bold ${best ? 'text-ivory/70' : 'text-text-2'}`}> / oy</span>
+      <div className={`mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[14.5px] font-bold ${best ? '' : 'text-ink'}`}>
+        <span>{tier.reels} Reels</span><span className="opacity-40">·</span>
+        <span>{tier.post} post</span><span className="opacity-40">·</span>
+        <span>{tier.stories} stories</span>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
-        {([['Reels', tier.reels], ['Post', tier.post], ['Stories', tier.stories]] as [string, number][]).map(([label, n]) => (
-          <div key={label} className={`rounded-xl py-2 ${best ? 'bg-white/10' : 'bg-ivory'}`}>
-            <b className="block font-display text-[20px] leading-none">{n}</b>
-            <span className={`text-[12px] font-semibold ${best ? 'text-ivory/70' : 'text-text-2'}`}>{label}</span>
-          </div>
-        ))}
+      {tags.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span key={tag} className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${best ? 'bg-gold text-ink' : 'bg-gold-soft'}`}>{tag}</span>
+          ))}
+        </div>
+      )}
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-auto sm:pt-4 lg:grid-cols-1">
+        <button type="button" onClick={onCalendar}
+          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13.5px] font-bold whitespace-nowrap ${best ? 'bg-white/10 text-ivory' : 'bg-ivory'}`}>
+          <CalendarCheck size={15} />Oyni ko‘rish
+        </button>
+        <a href={telegramFor(tier.name)} target="_blank" rel="noreferrer"
+          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13.5px] font-extrabold active:scale-[0.97] ${best ? 'bg-gold text-ink' : 'bg-ink text-ivory'}`}>
+          Tanlash<ArrowRight size={15} />
+        </a>
       </div>
-      <ul className="mt-4 space-y-2 text-[14.5px] font-semibold">
-        {[...tier.extras, 'CRM kabinet'].map((line) => (
-          <li key={line} className="flex items-start gap-2"><Check size={16} className={`mt-0.5 shrink-0 ${best ? 'text-gold' : 'text-ok'}`} />{line}</li>
-        ))}
-        {tier.studio && <li className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-gold" />Bonus: studiya</li>}
-      </ul>
-      <p className={`mt-3 text-[13px] leading-snug ${best ? 'text-ivory/70' : 'text-text-2'}`}>{tier.forWhom}</p>
-      <a href={telegramFor(tier.name)} target="_blank" rel="noreferrer"
-        className={`mt-5 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-extrabold active:scale-[0.97] ${best ? 'bg-gold text-ink' : 'bg-ink text-ivory'}`}>
-        {tier.name} tarifini tanlash<ArrowRight size={17} />
-      </a>
     </article>
   )
 }
 
-function Tariffs() {
-  // Telefonda tavsiya etilgan tarif birinchi ko'rinadi, keyin qolganlari kattasidan kichigiga.
-  const order: TierName[] = ['Standard', 'Premium', 'Basic', 'Lite']
-  const mobile = order.map((name) => TIERS.find((t) => t.name === name)!)
+// «Bir oyingiz qanday ko'rinadi»: tanlangan tarifda 30 kunda Reels, post va stories qaysi kunlarga tushadi.
+function MonthCalendar({ name, onChange }: { name: TierName; onChange: (name: TierName) => void }) {
+  const tier = TIERS.find((t) => t.name === name) ?? TIERS[0]
+  const days = useMemo(() => {
+    const reels = spread(tier.reels, 0.3)
+    const posts = spread(tier.post, 0.6)
+    const stories = spread(tier.stories, 0.1)
+    return Array.from({ length: 30 }, (_, day) => ({ day: day + 1, reel: reels.has(day), post: posts.has(day), story: stories.has(day) }))
+  }, [tier])
   return (
-    <section id="tariflar" className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 lg:py-24">
-      <SectionTitle kicker="Oylik paketlar" sub="Hamma tarifda oylik kontent-reja va CRM kabinet bor. Narx — oyiga.">
+    <div id="kalendar" className="mt-10 scroll-mt-24 rounded-[26px] bg-white p-4 shadow-card sm:p-7">
+      <h3 className="display text-[clamp(24px,6.6vw,40px)]">Bir oyingiz <span className="mark">qanday ko‘rinadi?</span></h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-text-2">Tarifni tanlang: kontent oy davomida shunday taqsimlanadi.</p>
+      <div role="tablist" aria-label="Tarif tanlash" className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        {TIERS.map((t) => {
+          const on = t.name === name
+          return (
+            <button key={t.name} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.name)}
+              className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-2 transition-colors ${on ? 'bg-ink text-ivory' : 'bg-ivory text-ink'}`}>
+              <span className="font-display text-[14.5px] leading-tight font-bold">{t.name}</span>
+              <span className={`num text-[12.5px] font-bold ${on ? 'text-gold' : 'text-text-2'}`}>${t.price}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] font-semibold">
+        <span className="font-bold">Jami {tier.reels + tier.post + tier.stories} ta:</span>
+        <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-[4px] bg-gold-deep" />{tier.reels} Reels</span>
+        <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-[4px] bg-ink" />{tier.post} post</span>
+        <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-full border-2 border-text-2" />{tier.stories} stories</span>
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1 sm:gap-1.5" key={name}>
+        {WEEK.map((w) => <div key={w} className="pb-1 text-center text-[11.5px] font-bold tracking-wide text-text-2 uppercase">{w}</div>)}
+        {days.map((d) => (
+          <div key={d.day} className="flex aspect-square min-w-0 flex-col rounded-[10px] bg-ivory p-1 sm:aspect-auto sm:h-[68px] sm:p-2">
+            <div className="num text-[12.5px] leading-none font-bold text-text-2 sm:text-[13.5px]">{d.day}</div>
+            <div className="mt-auto flex flex-wrap gap-[3px] sm:gap-1">
+              {d.reel && <i className="day-mark block h-3 w-3 rounded-[3px] bg-gold-deep sm:h-4 sm:w-4" style={{ '--d': `${d.day * 12}ms` } as CSSProperties} />}
+              {d.post && <i className="day-mark block h-3 w-3 rounded-[3px] bg-ink sm:h-4 sm:w-4" style={{ '--d': `${d.day * 12}ms` } as CSSProperties} />}
+              {d.story && <i className="day-mark block h-3 w-3 rounded-full border-2 border-text-2 sm:h-4 sm:w-4" style={{ '--d': `${d.day * 12}ms` } as CSSProperties} />}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[12.5px] text-muted">Namuna. Aniq kunlar har oy kontent-rejada birga kelishiladi.</p>
+    </div>
+  )
+}
+
+function Tariffs() {
+  const [selected, setSelected] = useState<TierName>('Standard')
+  const showCalendar = (name: TierName) => {
+    setSelected(name)
+    document.getElementById('kalendar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  return (
+    <section id="tariflar" className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
+      <SectionTitle kicker="Oylik paketlar" sub="Narx — oyiga. Hamma tarifda: 1 oylik kontent-reja, target reklama sozlamalari va CRM kabinet.">
         Tariflar va <span className="mark">narxlar</span>
       </SectionTitle>
-      <div className="grid gap-4 lg:hidden">{mobile.map((t) => <TierCard key={t.name} tier={t} />)}</div>
-      <div className="hidden gap-3 lg:grid lg:grid-cols-4">{TIERS.map((t) => <TierCard key={t.name} tier={t} />)}</div>
-      <p className="mt-5 rounded-2xl bg-gold-soft p-4 text-[14px] leading-relaxed font-semibold">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TIERS.map((t) => <TierCard key={t.name} tier={t} onCalendar={() => showCalendar(t.name)} />)}</div>
+      <p className="mt-4 rounded-2xl bg-gold-soft p-4 text-[14px] leading-relaxed font-semibold">
         Reklama budjeti, alohida suratga olish kunlari, model va lokatsiya paket narxiga kirmaydi — alohida kelishiladi.
       </p>
+      <MonthCalendar name={selected} onChange={setSelected} />
     </section>
   )
 }
 
 function Services() {
   return (
-    <section id="xizmatlar" className="bg-ivory py-14 lg:py-24">
+    <section id="xizmatlar" className="bg-ivory py-12 lg:py-20">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <SectionTitle kicker="Nima qilamiz" sub="Kontent, dizayn va reklamani bitta tizimda boshqaramiz. Har bir biznes uchun alohida strategiya, oldindan tuzilgan reja va doimiy tahlil.">
+        <SectionTitle kicker="Nima qilamiz" sub="Kontent, dizayn va reklamani bitta tizimda boshqaramiz: alohida strategiya, oldindan tuzilgan reja va doimiy tahlil.">
           4 qadamda <span className="serif text-[1.12em]">natijaga</span>
         </SectionTitle>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([title, text, icon], i) => (
-            <li key={title} className="rounded-[24px] bg-white p-5 shadow-card">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold">{icon}</span>
-                <span className="font-display text-[13px] font-bold text-muted">0{i + 1}</span>
-              </div>
-              <h3 className="mt-4 font-display text-[18px] leading-snug font-bold">{title}</h3>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-text-2">{text}</p>
+            <li key={title} className="flex gap-4">
+              <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold">
+                {icon}
+                <span className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink font-display text-[10.5px] font-bold text-ivory">{i + 1}</span>
+              </span>
+              <span>
+                <b className="block font-display text-[17px] leading-snug">{title}</b>
+                <span className="mt-0.5 block text-[15px] leading-relaxed text-text-2">{text}</span>
+              </span>
             </li>
           ))}
         </ol>
-        <p className="mt-5 text-[15px] leading-relaxed font-semibold">
+        <p className="mt-6 text-[15px] leading-relaxed font-semibold">
           Jamoa: SMM menejer (SMM va target), videograf-mobilograf va dizayner-montajyor.
         </p>
       </div>
@@ -268,14 +331,14 @@ function Cabinet({ cabinet }: { cabinet: string }) {
     ['Hisobot va natijalar', 'Oylik hisobot, ko‘rsatkichlar, reklama natijalari va lidlar.', <BarChart3 key="h" size={20} />],
   ]
   return (
-    <section id="kabinet" className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 lg:py-24">
+    <section id="kabinet" className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
       <SectionTitle kicker="Bizning farqimiz" sub="Barcha tariflarda telefoningizda shaxsiy kabinet beriladi. Jamoa nima qilayotganini so‘rab yurmaysiz, o‘zingiz ko‘rib turasiz.">
         Hammasi <span className="mark">ko‘z oldingizda</span>
       </SectionTitle>
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-        <ul className="space-y-3">
+      <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
+        <ul className="space-y-4">
           {features.map(([title, text, icon]) => (
-            <li key={title} className="flex gap-4 rounded-[22px] bg-white p-5 shadow-card">
+            <li key={title} className="flex gap-4 py-1">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold-soft">{icon}</span>
               <span><b className="block font-display text-[17px]">{title}</b><span className="text-[15px] leading-relaxed text-text-2">{text}</span></span>
             </li>
@@ -289,7 +352,7 @@ function Cabinet({ cabinet }: { cabinet: string }) {
 
 function Faq() {
   return (
-    <section id="savollar" className="bg-ivory py-14 lg:py-24">
+    <section id="savollar" className="bg-ivory py-12 lg:py-20">
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
         <div>
           <SectionTitle kicker="Shartlar">Ochiq <span className="serif text-[1.12em]">gaplashamiz</span></SectionTitle>
@@ -306,9 +369,9 @@ function Faq() {
         </div>
         <div>
           <SectionTitle kicker="Alohida kelishuv asosida">Qo‘shimcha <span className="mark">xizmatlar</span></SectionTitle>
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
             {EXTRAS.map((item) => (
-              <div key={item.title} className="flex items-center gap-4 rounded-2xl bg-white p-3.5">
+              <div key={item.title} className="flex flex-col gap-2 rounded-2xl bg-white p-3.5">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold-soft">{item.icon}</span>
                 <span><b className="block font-display text-[15.5px] font-semibold">{item.title}</b><span className="text-[14px] text-text-2">{item.text}</span></span>
               </div>
@@ -332,14 +395,14 @@ function Contact() {
     }
   }
   return (
-    <section id="aloqa" className="relative isolate overflow-hidden bg-gold py-14 text-ink lg:py-24">
+    <section id="aloqa" className="relative isolate overflow-hidden bg-gold py-12 text-ink lg:py-20">
       <TargetMark size={520} color="#121210" className="pointer-events-none absolute -right-48 -bottom-48 -z-10 opacity-10" />
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Kicker>Aloqa</Kicker>
         <h2 className="display max-w-[860px] text-[clamp(32px,8.6vw,72px)]">Qaysi tarif mos kelishini <span className="serif text-[1.12em]">birga</span> aniqlaymiz</h2>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <a href={`tel:${PHONE}`} className="num font-display text-[clamp(27px,8.2vw,60px)] leading-tight font-bold tracking-[-0.03em] whitespace-nowrap underline-offset-4 hover:underline">{PHONE_TEXT}</a>
-          <button type="button" onClick={copy} aria-label={copied ? 'Raqam nusxalandi' : 'Raqamni nusxalash'} className="grid h-11 w-11 place-items-center rounded-full bg-ink/10">{copied ? <Check size={17} /> : <Copy size={17} />}</button>
+        <div className="mt-6 flex items-center gap-2">
+          <a href={`tel:${PHONE}`} className="num min-w-0 font-display text-[clamp(22px,6.6vw,60px)] leading-tight font-bold tracking-[-0.03em] whitespace-nowrap underline-offset-4 hover:underline">{PHONE_TEXT}</a>
+          <button type="button" onClick={copy} aria-label={copied ? 'Raqam nusxalandi' : 'Raqamni nusxalash'} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink/10">{copied ? <Check size={17} /> : <Copy size={17} />}</button>
         </div>
         <div className="mt-6 grid gap-2.5 sm:grid-cols-3">
           <a href={TELEGRAM} target="_blank" rel="noreferrer" className="flex min-h-[68px] items-center gap-3.5 rounded-2xl bg-ink p-4 text-ivory"><TelegramIcon /><span><b className="block text-[15px]">@im_ibrokhimov</b><span className="text-[12.5px] text-ivory/70">Telegram</span></span></a>
@@ -378,8 +441,8 @@ export function LandingPage() {
 
   return (
     <div className="landing min-h-screen bg-paper pb-[76px] text-ink lg:pb-0">
-      <header className="fixed inset-x-2.5 top-[calc(env(safe-area-inset-top)+10px)] z-40 mx-auto max-w-[1240px] rounded-[22px] bg-white/90 shadow-[0_10px_30px_-14px_rgb(18_18_16/0.35)] backdrop-blur-xl sm:inset-x-5 sm:top-[calc(env(safe-area-inset-top)+16px)]">
-        <div className="flex h-[60px] items-center justify-between gap-2 pr-2 pl-3.5 sm:pl-5">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-line-soft bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-[1240px] items-center justify-between gap-2 pr-3 pl-4 sm:px-8">
           <a href="#bosh" aria-label="OBRO AGENCY, bosh sahifa" onClick={() => setMenu(false)} className="flex min-h-11 items-center gap-2 font-display text-[12.5px] font-bold whitespace-nowrap sm:text-[14px]">
             <TargetMark size={24} color="#121210" />OBRO AGENCY
           </a>
@@ -397,7 +460,7 @@ export function LandingPage() {
           </div>
         </div>
         {menu && (
-          <nav className="border-t border-line-soft px-4 py-1.5 lg:hidden" aria-label="Mobil menyu">
+          <nav className="border-t border-line-soft px-5 py-1.5 sm:px-8 lg:hidden" aria-label="Mobil menyu">
             {NAV.map(([href, label]) => <a key={href} href={href} onClick={() => setMenu(false)} className="flex min-h-12 items-center justify-between text-[16px] font-bold">{label}<ArrowRight size={16} /></a>)}
             <InstallApp look="dark" label="Ilovani o‘rnatish" className="my-2 w-full" />
           </nav>
@@ -426,7 +489,7 @@ export function LandingPage() {
         <a href={`tel:${PHONE}`} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-gold text-[15px] font-extrabold active:scale-[0.98]"><Phone size={17} />Qo‘ng‘iroq</a>
         <a href={TELEGRAM} target="_blank" rel="noreferrer" className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-ink text-[15px] font-extrabold text-ivory active:scale-[0.98]"><TelegramIcon size={18} />Telegram</a>
       </div>
-      <a href={TELEGRAM} target="_blank" rel="noreferrer" aria-label="Telegram’da yozish" className="fixed right-6 bottom-6 z-30 hidden h-14 w-14 place-items-center rounded-full bg-ink text-gold shadow-[0_14px_32px_-10px_rgb(18_18_16/0.6)] transition-transform duration-200 hover:scale-105 lg:grid">
+      <a href={TELEGRAM} target="_blank" rel="noreferrer" aria-label="Telegram’da yozish" className="fixed right-6 bottom-6 z-30 hidden h-14 w-14 place-items-center rounded-full bg-gold text-ink ring-2 ring-ink/15 shadow-[0_14px_32px_-10px_rgb(18_18_16/0.6)] transition-transform duration-200 hover:scale-105 lg:grid">
         <TelegramIcon size={22} />
       </a>
     </div>
