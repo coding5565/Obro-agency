@@ -196,8 +196,6 @@ TELEGRAM_LINK_MINUTES = 15
 BASE_CURRENCY = "UZS"
 INVOICE_DUE_DAYS = int(env("INVOICE_DUE_DAYS", "5"))
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173")
-# Ommaviy narxlar (bot, sayt) so'mda ko'rsatiladi: reklamada chet el valyutasi ishlatilmaydi.
-PUBLIC_UZS_RATE = int(env("PUBLIC_UZS_RATE", "12800"))
 
 # Kunlik zaxira nusxa (manage.py backup_db). Token va chat bo'lsa, nusxa Telegram'ga ham yuboriladi.
 BACKUP_DIR = env("BACKUP_DIR", str(BASE_DIR / "backups"))

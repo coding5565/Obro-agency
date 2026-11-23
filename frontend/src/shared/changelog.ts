@@ -8,14 +8,6 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.18',
-    date: '2026-11-23',
-    title: 'Narxlar so‘mda',
-    changes: [
-      { area: 'obroagency.uz va bot', items: ['Saytda va Telegram botdagi tariflar ro‘yxatida narxlar endi so‘mda (1 $ = 12 800 so‘m): Lite 6,4 mln, Basic 10,2 mln, Standard 12,8 mln, Premium 19,2 mln', 'Ichki hisob-kitob va panel o‘zgarmadi'] },
-    ],
-  },
-  {
     version: '1.17',
     date: '2026-11-16',
     title: 'Sayt: ixcham tariflar va oylik kalendar',

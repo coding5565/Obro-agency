@@ -1,7 +1,6 @@
 """Bot mehmonlari: raqam bilan kirish, tariflar, aloqa va ariza (potensial mijoz sifatida CRM'ga tushadi)."""
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
@@ -46,8 +45,7 @@ def tariffs_text():
         if version is None:
             continue
         limits = ", ".join(f"{qty} {KIND.get(kind, kind)}" for kind, qty in version.limit_map().items())
-        uzs = version.price * settings.PUBLIC_UZS_RATE if version.currency == "USD" else version.price
-        price = f"{round(float(uzs) / 1_000_000, 1):g} mln so‘m".replace(".", ",")
+        price = f"${int(version.price)}" if version.currency == "USD" else f"{int(version.price):,} so‘m"
         bonus = " · bonus: studiya" if "studiya" in tariff.description.lower() else ""
         lines.append(f"<b>{tariff.name}</b> — {price} / oy\n{limits}{bonus}")
     lines += ["", "Barcha tariflarda CRM kabinet: ish va hisobotlarni shu bot va kabinetda ko‘rib turasiz.",

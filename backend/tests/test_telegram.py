@@ -274,8 +274,6 @@ class TestBotGuests:
         assert "Lite" in text and "Premium" in text and "CRM" in text
         # Mini endi taklif qilinmaydi: bazada qoladi, lekin botda ko'rinmaydi.
         assert "Mini" not in text and "300" not in text
-        # Reklamada narx so'mda: dollar belgisi yo'q.
-        assert "$" not in text and "6,4 mln so‘m" in text and "10,2 mln so‘m" in text
 
     def test_retired_tariff_stays_inactive_after_reseed(self, db):
         from django.core.management import call_command
