@@ -22,6 +22,9 @@ type TierName = 'Lite' | 'Basic' | 'Standard' | 'Premium'
 interface Tier { name: TierName; price: number; post: number; stories: number; reels: number; extras: string[]; studio: boolean; stage: string; forWhom: string }
 
 const TARGET = 'Target reklama sozlamalari'
+// Ommaviy narx so'mda: 1 $ = 12 800 so'm (2026-11). Kurs o'zgarsa shu yerda va backend PUBLIC_UZS_RATE da yangilang.
+const RATE = 12800
+const mln = (usd: number) => `${String(Math.round((usd * RATE) / 100000) / 10).replace('.', ',')} mln`
 const PLAN = '1 oylik kontent-reja'
 
 const TIERS: Tier[] = [
@@ -103,7 +106,7 @@ function Hero() {
             Kontent, reklama va tahlil — bitta tizimda. Hammasini telefoningizdagi kabinetda ko‘rib turasiz.
           </p>
           <ul className="mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
-            {[['4 ta', 'tarif'], ['$500', 'dan, oyiga'], ['CRM', 'kabinet har tarifda']].map(([big, small]) => (
+            {[['4 ta', 'tarif'], [mln(500), 'so‘mdan, oyiga'], ['CRM', 'kabinet har tarifda']].map(([big, small]) => (
               <li key={big} className="rounded-2xl bg-white/70 px-2 py-2.5">
                 <b className="block font-display text-[19px] leading-none sm:text-[22px]">{big}</b>
                 <span className="mt-1 block text-[12px] leading-tight font-semibold text-text-2">{small}</span>
@@ -124,7 +127,7 @@ function Hero() {
         <div className="hidden rounded-[28px] bg-white p-6 shadow-[0_24px_60px_-28px_rgb(18_18_16/0.45)] lg:block">
           <div className="flex items-center justify-between">
             <span className="font-display text-[15px] font-bold">Standard · 1 oy</span>
-            <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-bold text-gold">${standard.price}</span>
+            <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-bold text-gold">{mln(standard.price)} so‘m</span>
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2">
             {([['Reels', standard.reels, <Clapperboard key="r" size={18} />], ['Post', standard.post, <Image key="p" size={18} />], ['Stories', standard.stories, <Play key="s" size={18} />]] as [string, number, ReactNode][]).map(([label, n, icon]) => (
@@ -168,7 +171,7 @@ function TierCard({ tier, onCalendar }: { tier: Tier; onCalendar: () => void }) 
         </div>
         <div className="shrink-0 text-right sm:text-left">
           {best && <span className="mb-1 inline-block rounded-full bg-gold px-2.5 py-1 text-[11px] font-extrabold text-ink sm:absolute sm:top-4 sm:right-4 sm:mb-0">Tavsiya etamiz</span>}
-          <div><span className="display text-[30px]">${tier.price}</span><span className={`text-[13px] font-bold ${best ? 'text-ivory/70' : 'text-text-2'}`}> /oy</span></div>
+          <div className="display text-[26px] whitespace-nowrap sm:text-[30px]">{mln(tier.price)}</div><div className={`text-[12px] font-bold ${best ? 'text-ivory/70' : 'text-text-2'}`}>so‘m / oy</div>
         </div>
       </div>
       <div className={`mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[14.5px] font-bold ${best ? '' : 'text-ink'}`}>
@@ -217,7 +220,7 @@ function MonthCalendar({ name, onChange }: { name: TierName; onChange: (name: Ti
             <button key={t.name} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.name)}
               className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-2 transition-colors ${on ? 'bg-ink text-ivory' : 'bg-ivory text-ink'}`}>
               <span className="font-display text-[14.5px] leading-tight font-bold">{t.name}</span>
-              <span className={`num text-[12.5px] font-bold ${on ? 'text-gold' : 'text-text-2'}`}>${t.price}</span>
+              <span className={`num text-[12.5px] font-bold ${on ? 'text-gold' : 'text-text-2'}`}>{mln(t.price)} so‘m</span>
             </button>
           )
         })}
