@@ -117,6 +117,7 @@ urlpatterns = [
     path("bot/", include(bot_urls)),
     path("telegram/link/", telegram.LinkView.as_view(), name="telegram-link"),
     path("leads/hook/<str:token>/", leads.LeadHookView.as_view(), name="lead-hook"),
+    path("public/audit/", clients.AuditRequestView.as_view(), name="public-audit"),
     path("dashboard/", core.DashboardView.as_view(), name="dashboard"),
     path("finance/debts/", finance.DebtsView.as_view(), name="debts"),
     path("finance/summary/", finance.MonthSummaryView.as_view(), name="finance-summary"),

@@ -125,6 +125,19 @@ export interface Client {
   status_label: string
   source: string
   notes?: string
+  // Sotuv voronkasi (Notion «Bizneslar ro'yxati»)
+  stage: string
+  stage_label: string
+  owner: number | null
+  owner_name: string | null
+  audit_score: number | null
+  next_step: string
+  next_step_date: string | null
+  last_contact_at: string | null
+  expected_amount?: Money | null
+  runs_ads: boolean | null
+  offered_tariff: number | null
+  offered_tariff_name: string | null
   contacts: Contact[]
   social_accounts: SocialAccount[]
   active_project: { id: number; tariff: string; price: Money; currency: Currency } | null

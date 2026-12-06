@@ -11,6 +11,7 @@ import { Badge, Button, Card, ErrorBox, Field, Input, Kicker, Modal, PageHeader,
 import { ClientWork } from './ClientWork'
 import { SalesScriptModal } from './SalesScript'
 import { CLIENT_STATUSES } from './Clients'
+import { PipelineCard } from './Pipeline'
 
 export function ClientDetailPage() {
   const { id } = useParams()
@@ -92,6 +93,7 @@ export function ClientDetailPage() {
           {projects.data?.results.length === 0 && <Card><div className="text-muted">Loyiha yo‘q. Mijoz tarif tanlagach, «Loyiha (tarif)» tugmasi bilan qo‘shing.</div></Card>}
         </div>
         <div className="space-y-4">
+          <PipelineCard client={c} manage={manage} onSaved={refresh} />
           <Card>
             <div className="mb-2 flex items-center justify-between"><Kicker>Kontaktlar</Kicker>{manage && <button className="text-[12.5px] font-semibold text-bronze" onClick={() => setModal('contact')}>+ Qo‘shish</button>}</div>
             {c.contacts.length === 0 && <div className="text-[13px] text-muted">Kontakt yo‘q</div>}
@@ -101,7 +103,13 @@ export function ClientDetailPage() {
           </Card>
           <Card>
             <div className="mb-2 flex items-center justify-between"><Kicker>Akkauntlar</Kicker>{can('metrics.manage') && <button className="text-[12.5px] font-semibold text-bronze" onClick={() => setModal('social')}>+ Qo‘shish</button>}</div>
-            {c.social_accounts.map((s) => <div key={s.id} className="num py-0.5 text-[13px]">{s.platform_label} @{s.username}</div>)}
+            {c.social_accounts.length === 0 && <div className="text-[13px] text-muted">Akkaunt yo‘q</div>}
+            {c.social_accounts.map((s) => (
+              <div key={s.id} className="num py-0.5 text-[13px]">
+                {s.platform_label} {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="font-semibold hover:text-bronze">@{s.username}</a> : `@${s.username}`}
+                {s.followers_start > 0 && <span className="text-muted"> · {s.followers_start} obunachi</span>}
+              </div>
+            ))}
           </Card>
           {c.notes && <Card><Kicker>Ichki izoh</Kicker><div className="text-[13px] whitespace-pre-line">{c.notes}</div></Card>}
         </div>

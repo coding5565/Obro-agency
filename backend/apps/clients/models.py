@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MaxValueValidator
 from django.db import models
 
 from common.money import CURRENCY_CHOICES, MONEY_DIGITS, MONEY_PLACES, USD
@@ -11,6 +12,9 @@ class Client(models.Model):
         ("restaurant", "Restoran / kafe"),
         ("retail", "Savdo"),
         ("beauty", "Go‘zallik"),
+        ("furniture", "Mebel"),
+        ("wedding", "To‘yxona"),
+        ("auto", "Avtosalon"),
         ("other", "Boshqa"),
     ]
     STATUS_CHOICES = [
@@ -19,6 +23,16 @@ class Client(models.Model):
         ("paused", "To‘xtatilgan"),
         ("churned", "Ketgan"),
     ]
+    # Sotuv voronkasi (Notion "Bizneslar ro'yxati" bilan bir xil bosqichlar).
+    STAGE_CHOICES = [
+        ("new", "Yangi"),
+        ("contacted", "Bog‘lanildi"),
+        ("audit", "Audit yuborildi"),
+        ("meeting", "Uchrashuv"),
+        ("proposal", "Taklif yuborildi"),
+        ("won", "Shartnoma"),
+        ("lost", "Rad etdi"),
+    ]
 
     name = models.CharField("Nomi", max_length=150)
     niche = models.CharField(max_length=20, choices=NICHE_CHOICES, default="other")
@@ -26,6 +40,19 @@ class Client(models.Model):
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="lead")
     source = models.CharField("Qayerdan keldi", max_length=120, blank=True)
     notes = models.TextField("Ichki izoh", blank=True)
+    stage = models.CharField("Voronka bosqichi", max_length=12, choices=STAGE_CHOICES, default="new")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Bizdan mas’ul", null=True, blank=True,
+                              on_delete=models.SET_NULL, related_name="owned_clients")
+    audit_score = models.PositiveSmallIntegerField("Audit bali", null=True, blank=True,
+                                                   validators=[MaxValueValidator(100)])
+    next_step = models.CharField("Keyingi qadam", max_length=200, blank=True)
+    next_step_date = models.DateField("Keyingi qadam sanasi", null=True, blank=True)
+    last_contact_at = models.DateField("Oxirgi aloqa", null=True, blank=True)
+    expected_amount = models.DecimalField("Oylik summa ($)", max_digits=MONEY_DIGITS, decimal_places=MONEY_PLACES,
+                                          null=True, blank=True)
+    runs_ads = models.BooleanField("Reklama beryaptimi", null=True, blank=True)
+    offered_tariff = models.ForeignKey("catalog.Tariff", verbose_name="Taklif qilingan tarif", null=True, blank=True,
+                                       on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

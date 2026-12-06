@@ -153,6 +153,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "5/min",
         "lead_hook": "120/min",
+        "public_form": "20/hour",
     },
     "COERCE_DECIMAL_TO_STRING": True,
 }

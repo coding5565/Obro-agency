@@ -1,7 +1,8 @@
-import { ArrowRight, BarChart3, CalendarCheck, Check, ChevronDown, Clapperboard, Copy, Image, LogIn, MapPin, Menu, Phone, Play, Plus, RotateCcw, Sparkles, Target, UserRound, Video, X } from 'lucide-react'
+import { ArrowRight, BarChart3, CalendarCheck, Check, ChevronDown, Clapperboard, Clock, Copy, FileText, GraduationCap, HeartPulse, Image, LoaderCircle, LogIn, MapPin, Menu, Phone, Play, Plus, RotateCcw, ShieldCheck, Sparkles, Store, Target, UserRound, Video, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ChangeEvent, CSSProperties, FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ApiError, post } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthProvider'
 import { InstallApp } from '../../shared/InstallApp'
 import { TargetMark } from '../../shared/ui/Logo'
@@ -15,7 +16,8 @@ const MAP = 'https://www.google.com/maps/search/?api=1&query=C-space+coworking+F
 const PHONE = '+998936444039'
 const PHONE_TEXT = '+998 93 644 40 39'
 
-const NAV: [string, string][] = [['#tariflar', 'Tariflar'], ['#xizmatlar', 'Nima qilamiz'], ['#kabinet', 'Kabinet'], ['#savollar', 'Savollar'], ['#aloqa', 'Aloqa']]
+// Uchinchi qiymat: kompyuterdagi yuqori menyuda ham ko'rinadimi (joy tor, telefon menyusida hammasi bor).
+const NAV: [string, string, boolean][] = [['#audit', 'Bepul audit', true], ['#tariflar', 'Tariflar', true], ['#xizmatlar', 'Nima qilamiz', true], ['#ishlar', 'Ishlarimiz', true], ['#kabinet', 'Kabinet', true], ['#savollar', 'Savollar', true], ['#aloqa', 'Aloqa', false]]
 
 type TierName = 'Lite' | 'Basic' | 'Standard' | 'Premium'
 
@@ -46,11 +48,38 @@ const EXTRAS: { title: string; text: string; icon: ReactNode }[] = [
 ]
 
 const FAQ: [string, string][] = [
-  ['Xizmat qanday asosda beriladi?', 'Oylik paket asosida. Kontent kalendari va materiallarni tasdiqlash tartibi hamkorlik boshida kelishib olinadi.'],
-  ['Reklama budjeti narxga kiradimi?', 'Yo‘q. Target reklama budjeti paket narxiga kirmaydi va alohida kelishiladi.'],
-  ['Syomka, model va lokatsiya paketga kiradimi?', 'Alohida kelishilmagan bo‘lsa, suratga olish kunlari, model, lokatsiya va qo‘shimcha xarajatlar paket tarkibiga kirmaydi.'],
-  ['Savdo sonini kafolatlaysizmi?', 'Muayyan savdo yoki lidlar soni kafolatlanmaydi. Natija biznes sohasi, taklif sifati, auditoriya va reklama budjetiga bog‘liq. Biz buni ochiq aytamiz.'],
-  ['Ish qanday ketayotganini qayerdan ko‘raman?', 'Barcha tariflarda CRM kabinet beriladi: bajarilayotgan ishlar, tasdiqlash va hisobotlarni istalgan vaqtda ko‘rib turasiz.'],
+  ['Xizmat qanday asosda beriladi?', 'Shartnoma asosida, oylik to‘lov bilan. Minimal muddat — 1 oy. Har oy oxirida hisobot va keyingi oy rejasini birga tasdiqlaymiz.'],
+  ['Reklama budjeti narxga kiradimi?', 'Yo‘q. Reklama budjetini o‘zingiz belgilaysiz va to‘g‘ridan-to‘g‘ri Meta’ga to‘lanadi. Biz uni sozlaymiz, test qilamiz va natijasini kabinetda ko‘rsatamiz.'],
+  ['Syomka, model va lokatsiya paketga kiradimi?', 'Paketdagi kontent uchun oddiy syomkalar kiradi. Alohida syomka kunlari, model yoki maxsus lokatsiya kerak bo‘lsa, alohida kelishiladi. Standard va Premium tariflarida studiya bonus sifatida beriladi.'],
+  ['Savdo sonini kafolatlaysizmi?', 'Savdo sizning sotuv jarayoningizga ham bog‘liq, shuning uchun uni kafolatlamaymiz. Biz murojaatlar oqimini, ularning narxini va o‘sishini ochiq ko‘rsatamiz — va sotuv jarayoningizni yaxshilash bo‘yicha ham maslahat beramiz.'],
+  ['Ish qanday ketayotganini qayerdan ko‘raman?', 'Telefoningizdagi shaxsiy kabinetda: kontent kalendari, tasdiqlash uchun materiallar va oylik hisobot.'],
+  ['Qancha vaqtda natija ko‘rinadi?', 'Birinchi 2 haftada kontent va reklama ishga tushadi, birinchi murojaatlar odatda shu davrda keladi. Barqaror natija 2–3 oyda shakllanadi.'],
+]
+
+// Bepul audit: sahifa 5 yo'nalishda tekshiriladi.
+const AUDIT_AREAS = ['Profil', 'Kontent', 'Faollik', 'Reklama', 'Sotuvga yo‘l']
+
+const AUDIENCE: { title: string; items: string[]; icon: ReactNode }[] = [
+  { title: 'Ta’lim', items: ['O‘quv markazlar', 'Xususiy maktablar', 'Bog‘chalar'], icon: <GraduationCap size={22} /> },
+  { title: 'Tibbiyot va go‘zallik', items: ['Klinikalar', 'Stomatologiya', 'Kosmetologiya'], icon: <HeartPulse size={22} /> },
+  { title: 'Xizmat va savdo', items: ['Restoranlar', 'Mebel', 'To‘yxonalar', 'Avtosalonlar'], icon: <Store size={22} /> },
+]
+
+// Ishlarimiz. Faqat tasdiqlangan raqam yoziladi: null yoki bo'sh qiymat saytda ko'rinmaydi.
+// Raqamlar aniq bo'lganda shu yerni to'ldiring (masalan reach: ['8 000', '42 000'], inquiries: 37).
+interface CaseStudy {
+  name: string
+  meta: string
+  task: string
+  reels: number | null
+  done: string[]
+  reach: [string, string] | null
+  inquiries: number | null
+  followers: number | null
+}
+
+const CASES: CaseStudy[] = [
+  { name: 'Yuksalish maktabi', meta: 'Farg‘ona · Basic tarif', task: '', reels: null, done: ['Kontent-reja', 'Target reklama'], reach: null, inquiries: null, followers: null },
 ]
 
 function telegramFor(plan: string) {
@@ -100,10 +129,10 @@ function Hero() {
           <div className="mono mb-3 text-[11px] tracking-[0.16em] uppercase sm:text-[12px]">SMM agentlik · Farg‘ona</div>
           <h1 className="display text-[clamp(38px,11vw,96px)]">Mijozingiz<br /><span className="serif text-[1.14em]">nishonda.</span></h1>
           <p className="mt-3 max-w-[520px] text-[16.5px] leading-[1.42] font-semibold sm:text-[19px]">
-            Kontent, reklama va tahlil — bitta tizimda. Hammasini telefoningizdagi kabinetda ko‘rib turasiz.
+            Kontent, reklama va tahlil — bitta tizimda. Har bir ishni telefoningizdagi shaxsiy kabinetda ko‘rib, tasdiqlab turasiz.
           </p>
           <ul className="mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
-            {[['4 ta', 'tarif'], ['$500', 'dan, oyiga'], ['CRM', 'kabinet har tarifda']].map(([big, small]) => (
+            {[['4 ta', 'tarif'], ['$500', 'dan, oyiga'], ['Kabinet', 'shaxsiy, har tarifda']].map(([big, small]) => (
               <li key={big} className="rounded-2xl bg-white/70 px-2 py-2.5">
                 <b className="block font-display text-[19px] leading-none sm:text-[22px]">{big}</b>
                 <span className="mt-1 block text-[12px] leading-tight font-semibold text-text-2">{small}</span>
@@ -111,11 +140,11 @@ function Hero() {
             ))}
           </ul>
           <div className="mt-4 flex flex-wrap gap-2.5">
-            <a href="#tariflar" className="inline-flex min-h-[54px] items-center gap-2.5 rounded-full bg-ink px-6 text-[15.5px] font-extrabold text-ivory active:scale-[0.97]">
-              Tarif va narxlar<ArrowRight size={18} />
+            <a href="#audit" className="inline-flex min-h-[54px] items-center gap-2.5 rounded-full bg-ink px-6 text-[15.5px] font-extrabold text-ivory active:scale-[0.97]">
+              Bepul audit olish<ArrowRight size={18} />
             </a>
-            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="inline-flex min-h-[54px] items-center gap-2.5 rounded-full bg-white px-5 text-[15.5px] font-extrabold active:scale-[0.97]">
-              <TelegramIcon size={18} />Yozish
+            <a href="#tariflar" className="inline-flex min-h-[54px] items-center gap-2.5 rounded-full bg-white px-5 text-[15.5px] font-extrabold active:scale-[0.97]">
+              Tarif va narxlar
             </a>
           </div>
         </div>
@@ -142,9 +171,159 @@ function Hero() {
           </ul>
         </div>
       </div>
-      <a href="#tariflar" className="scroll-cue mx-auto flex min-h-11 w-max items-center gap-1 pb-3 text-[13px] font-bold text-ink/75 lg:pb-8" aria-label="Pastga surib tariflarni ko‘rish">
+      <a href="#audit" className="scroll-cue mx-auto flex min-h-11 w-max items-center gap-1 pb-3 text-[13px] font-bold text-ink/75 lg:pb-8" aria-label="Pastga surib bepul audit haqida o‘qish">
         Pastga suring<ChevronDown size={20} />
       </a>
+    </section>
+  )
+}
+
+// Bepul audit formasi: so'rov CRM'ga «Yangi» bosqichdagi potensial mijoz bo'lib tushadi, rahbarlarga xabar boradi.
+type AuditField = 'full_name' | 'phone' | 'instagram'
+type AuditErrors = Partial<Record<AuditField | 'detail', string>>
+
+const AUDIT_FIELDS: { key: AuditField; label: string; placeholder: string; type: string; inputMode?: 'tel' | 'text'; autoComplete: string }[] = [
+  { key: 'full_name', label: 'Ismingiz', placeholder: 'Ismingiz', type: 'text', autoComplete: 'name' },
+  { key: 'phone', label: 'Telefon', placeholder: '+998 90 123 45 67', type: 'tel', inputMode: 'tel', autoComplete: 'tel' },
+  { key: 'instagram', label: 'Instagram sahifangiz', placeholder: '@sahifa_nomi', type: 'text', autoComplete: 'off' },
+]
+
+function fieldError(data: unknown, key: string) {
+  const value = (data as Record<string, unknown>)?.[key]
+  return Array.isArray(value) ? value.join(' ') : typeof value === 'string' ? value : undefined
+}
+
+function AuditForm() {
+  const [form, setForm] = useState({ full_name: '', phone: '', instagram: '', website: '' })
+  const [errors, setErrors] = useState<AuditErrors>({})
+  const [sending, setSending] = useState(false)
+  const [done, setDone] = useState(false)
+  const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value })
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const local: AuditErrors = {}
+    if (!form.full_name.trim()) local.full_name = 'Ismingizni yozing.'
+    if (form.phone.replace(/\D/g, '').length < 9) local.phone = 'Telefon raqamini to‘liq yozing.'
+    if (!form.instagram.trim()) local.instagram = 'Instagram sahifangizni yozing.'
+    setErrors(local)
+    if (Object.keys(local).length) return
+    setSending(true)
+    try {
+      await post('/public/audit/', form)
+      setDone(true)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) {
+        setErrors({ full_name: fieldError(error.data, 'full_name'), phone: fieldError(error.data, 'phone'),
+          instagram: fieldError(error.data, 'instagram'), detail: fieldError(error.data, 'detail') })
+      } else if (error instanceof ApiError && error.status === 429) {
+        setErrors({ detail: 'So‘rov ko‘p bo‘lib ketdi. Birozdan keyin urinib ko‘ring yoki qo‘ng‘iroq qiling.' })
+      } else {
+        setErrors({ detail: 'Yuborib bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring yoki qo‘ng‘iroq qiling.' })
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (done) {
+    return (
+      <div role="status" className="rounded-[26px] bg-white p-6 text-center shadow-card ring-2 ring-gold sm:p-8">
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gold"><Check size={30} strokeWidth={3} /></span>
+        <h3 className="mt-4 font-display text-[23px] leading-tight font-bold">So‘rovingiz qabul qilindi!</h3>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-text-2">
+          {form.full_name.trim()}, 2 ish kuni ichida sahifangizni tekshirib, <b className="num whitespace-nowrap text-ink">{form.phone}</b> raqamiga bog‘lanamiz.
+        </p>
+        <a href={TELEGRAM} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-extrabold text-ivory">
+          <TelegramIcon size={18} />Savol bo‘lsa, Telegram’da yozing
+        </a>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="relative rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-30px_rgb(18_18_16/0.45)] ring-2 ring-gold sm:p-7">
+      <div className="mb-5 flex items-center gap-4">
+        <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full border-[6px] border-gold bg-gold-soft" aria-hidden>
+          <span className="font-display text-[20px] leading-none font-bold">?<span className="text-[12px] text-text-2">/100</span></span>
+        </span>
+        <div>
+          <b className="block font-display text-[20px] leading-tight">Sahifangiz necha ball oladi?</b>
+          <span className="text-[14px] text-text-2">3 qatorni to‘ldiring — qolganini o‘zimiz qilamiz.</span>
+        </div>
+      </div>
+      <div className="space-y-3.5">
+        {AUDIT_FIELDS.map((field) => (
+          <label key={field.key} className="block">
+            <span className="mb-1.5 block text-[13.5px] font-bold">{field.label}</span>
+            <input type={field.type} inputMode={field.inputMode} autoComplete={field.autoComplete} placeholder={field.placeholder}
+              value={form[field.key]} onChange={set(field.key)} aria-invalid={Boolean(errors[field.key])} aria-describedby={errors[field.key] ? `audit-${field.key}-error` : undefined}
+              className={`min-h-[54px] w-full rounded-2xl border-2 bg-ivory px-4 text-[16px] font-semibold outline-none placeholder:font-medium placeholder:text-muted focus:border-ink focus:bg-white ${errors[field.key] ? 'border-bad' : 'border-transparent'}`} />
+            {errors[field.key] && <span id={`audit-${field.key}-error`} className="mt-1 block text-[13px] font-semibold text-bad">{errors[field.key]}</span>}
+          </label>
+        ))}
+      </div>
+      {/* Botlar uchun tuzoq: odam ko'rmaydi va to'ldirmaydi. */}
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>Sayt<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
+      </div>
+      {errors.detail && <p role="alert" className="mt-3 rounded-xl bg-bad-soft px-3 py-2 text-[13.5px] font-semibold text-bad">{errors.detail}</p>}
+      <button type="submit" disabled={sending} className="mt-5 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98] disabled:opacity-70">
+        {sending ? <><LoaderCircle size={18} className="animate-spin" />Yuborilmoqda…</> : <>Auditni olish<ArrowRight size={18} /></>}
+      </button>
+      <p className="mt-3 text-center text-[12.5px] text-muted">Raqamingiz faqat audit natijasini aytish uchun kerak.</p>
+    </form>
+  )
+}
+
+function FreeAudit() {
+  const perks: [ReactNode, string][] = [[<Clock key="c" size={18} />, '2 ish kunida tayyor'], [<FileText key="f" size={18} />, '1 betlik aniq hisobot'], [<ShieldCheck key="s" size={18} />, 'Hech qanday majburiyat yo‘q']]
+  return (
+    <section id="audit" className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
+      <div className="grid items-start gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+        <div>
+          <SectionTitle kicker="Bepul audit" sub="Instagram sahifangizni 5 yo‘nalishda tekshiramiz: profil, kontent, faollik, reklama va sotuvga yo‘l. 100 ballik baho, 3 ta asosiy muammo va 3 ta tezkor yechimni bepul beramiz.">
+            Sahifangiz mijoz <span className="mark">olib kelyaptimi</span> yoki yo‘qotyaptimi?
+          </SectionTitle>
+          <ol className="grid grid-cols-5 gap-1.5 sm:gap-2" aria-label="Tekshiriladigan 5 yo‘nalish">
+            {AUDIT_AREAS.map((area, i) => (
+              <li key={area} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-2.5 text-center shadow-card">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-gold font-display text-[13px] font-bold">{i + 1}</span>
+                <span className="text-[11.5px] leading-tight font-bold sm:text-[13px]">{area}</span>
+              </li>
+            ))}
+          </ol>
+          <ul className="mt-5 grid gap-2 sm:grid-cols-3">
+            {perks.map(([icon, text]) => (
+              <li key={text} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-gold-soft px-3.5 text-[14.5px] font-bold">{icon}{text}</li>
+            ))}
+          </ul>
+        </div>
+        <AuditForm />
+      </div>
+    </section>
+  )
+}
+
+function Audience() {
+  return (
+    <section id="kimlar" className="bg-ivory py-12 lg:py-20">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <SectionTitle kicker="Kimlar uchun">Mijozi Instagram’da bo‘lgan <span className="serif text-[1.12em]">har bir</span> biznes uchun</SectionTitle>
+        <div className="grid gap-3 md:grid-cols-3">
+          {AUDIENCE.map((group) => (
+            <article key={group.title} className="rounded-[22px] bg-white p-5 shadow-card">
+              <div className="flex items-center gap-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold">{group.icon}</span>
+                <h3 className="font-display text-[19px] leading-tight font-bold">{group.title}</h3>
+              </div>
+              <ul className="mt-4 flex flex-wrap gap-1.5">
+                {group.items.map((item) => <li key={item} className="rounded-full bg-gold-soft px-3 py-1.5 text-[14px] font-bold">{item}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
     </section>
   )
 }
@@ -254,7 +433,7 @@ function Tariffs() {
   }
   return (
     <section id="tariflar" className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
-      <SectionTitle kicker="Oylik paketlar" sub="Narx — oyiga. Hamma tarifda: 1 oylik kontent-reja, target reklama sozlamalari va CRM kabinet.">
+      <SectionTitle kicker="Oylik paketlar" sub="Narx — oyiga. Hamma tarifda: 1 oylik kontent-reja, target reklama sozlamalari va shaxsiy kabinet.">
         Tariflar va <span className="mark">narxlar</span>
       </SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TIERS.map((t) => <TierCard key={t.name} tier={t} onCalendar={() => showCalendar(t.name)} />)}</div>
@@ -290,6 +469,60 @@ function Services() {
         <p className="mt-6 text-[15px] leading-relaxed font-semibold">
           Jamoa: SMM menejer (SMM va target), videograf-mobilograf va dizayner-montajyor.
         </p>
+      </div>
+    </section>
+  )
+}
+
+function CaseCard({ item }: { item: CaseStudy }) {
+  const done = [...(item.reels ? [`${item.reels} ta Reels`] : []), ...item.done]
+  const results = ([
+    item.reach ? ['Qamrov', `${item.reach[0]} → ${item.reach[1]}`] : null,
+    item.inquiries != null ? ['Murojaatlar', `${item.inquiries} ta`] : null,
+    item.followers != null ? ['Obunachilar', `+${item.followers}`] : null,
+  ] as ([string, string] | null)[]).filter((row): row is [string, string] => row !== null)
+  const label = 'mono block text-[11px] tracking-[0.14em] text-text-2 uppercase'
+  return (
+    <article className="flex flex-col rounded-[22px] bg-white p-5 shadow-card sm:p-6">
+      <h3 className="font-display text-[22px] leading-tight font-bold">{item.name}</h3>
+      <span className="mt-0.5 text-[14px] font-semibold text-text-2">{item.meta}</span>
+      {item.task && <div className="mt-4"><b className={label}>Vazifa</b><p className="mt-1 text-[15px] leading-relaxed">{item.task}</p></div>}
+      {done.length > 0 && (
+        <div className="mt-4">
+          <b className={label}>Qilingan ishlar</b>
+          <ul className="mt-2 flex flex-wrap gap-1.5">{done.map((d) => <li key={d} className="rounded-full bg-ivory px-3 py-1.5 text-[14px] font-bold">{d}</li>)}</ul>
+        </div>
+      )}
+      {results.length > 0 && (
+        <div className="mt-4">
+          <b className={label}>Natija</b>
+          <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {results.map(([name, value]) => (
+              <div key={name} className="flex flex-col-reverse rounded-2xl bg-gold-soft p-3"><dt className="text-[12.5px] font-semibold text-text-2">{name}</dt><dd className="num font-display text-[20px] leading-tight font-bold">{value}</dd></div>
+            ))}
+          </dl>
+        </div>
+      )}
+      <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-4 text-[14px] font-extrabold text-ivory sm:mt-auto">
+        <InstagramIcon size={17} />Ishlarni ko‘rish → @obroagency
+      </a>
+    </article>
+  )
+}
+
+function Cases() {
+  return (
+    <section id="ishlar" className="bg-gold-soft py-12 lg:py-20">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <SectionTitle kicker="Ishlarimiz">Natijalar — so‘z bilan emas, <span className="mark">raqam bilan</span></SectionTitle>
+        <div className="grid gap-3 md:grid-cols-2">
+          {CASES.map((item) => <CaseCard key={item.name} item={item} />)}
+          <a href="#audit" className="group relative isolate flex min-h-[180px] flex-col justify-between overflow-hidden rounded-[22px] bg-gold p-5 sm:p-6">
+            <TargetMark size={220} color="#121210" className="pointer-events-none absolute -right-16 -bottom-16 -z-10 opacity-10" />
+            <b className="max-w-[320px] font-display text-[22px] leading-tight">Keyingi natija sizning biznesingizda bo‘lishi mumkin</b>
+            <span className="mt-4 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-4 text-[14px] font-extrabold text-ivory group-active:scale-[0.97]">Bepul audit olish<ArrowRight size={16} /></span>
+          </a>
+        </div>
       </div>
     </section>
   )
@@ -332,7 +565,7 @@ function Cabinet({ cabinet }: { cabinet: string }) {
   ]
   return (
     <section id="kabinet" className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
-      <SectionTitle kicker="Bizning farqimiz" sub="Barcha tariflarda telefoningizda shaxsiy kabinet beriladi. Jamoa nima qilayotganini so‘rab yurmaysiz, o‘zingiz ko‘rib turasiz.">
+      <SectionTitle kicker="Bizning farqimiz" sub="Barcha tariflarda telefoningizda shaxsiy kabinet beriladi. Siz «jamoa nima qilyapti?» deb so‘rab yurmaysiz. Har bir video, post va reklama natijasi kabinetda — istalgan payt ochib ko‘rasiz.">
         Hammasi <span className="mark">ko‘z oldingizda</span>
       </SectionTitle>
       <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
@@ -400,7 +633,11 @@ function Contact() {
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <Kicker>Aloqa</Kicker>
         <h2 className="display max-w-[860px] text-[clamp(32px,8.6vw,72px)]">Qaysi tarif mos kelishini <span className="serif text-[1.12em]">birga</span> aniqlaymiz</h2>
-        <div className="mt-6 flex items-center gap-2">
+        <p className="mt-3 text-[17px] font-bold sm:text-[20px]">Avval bepul audit — keyin aniq taklif.</p>
+        <a href="#audit" className="mt-5 inline-flex min-h-[54px] items-center gap-2.5 rounded-full bg-ink px-6 text-[15.5px] font-extrabold text-ivory active:scale-[0.97]">
+          Bepul audit olish<ArrowRight size={18} />
+        </a>
+        <div className="mt-5 flex items-center gap-2">
           <a href={`tel:${PHONE}`} className="num min-w-0 font-display text-[clamp(22px,6.6vw,60px)] leading-tight font-bold tracking-[-0.03em] whitespace-nowrap underline-offset-4 hover:underline">{PHONE_TEXT}</a>
           <button type="button" onClick={copy} aria-label={copied ? 'Raqam nusxalandi' : 'Raqamni nusxalash'} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink/10">{copied ? <Check size={17} /> : <Copy size={17} />}</button>
         </div>
@@ -446,8 +683,8 @@ export function LandingPage() {
           <a href="#bosh" aria-label="OBRO AGENCY, bosh sahifa" onClick={() => setMenu(false)} className="flex min-h-11 items-center gap-2 font-display text-[12.5px] font-bold whitespace-nowrap sm:text-[14px]">
             <TargetMark size={24} color="#121210" />OBRO AGENCY
           </a>
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="Asosiy menyu">
-            {NAV.map(([href, label]) => <a key={href} href={href} className="text-[14px] font-bold text-text-2 transition-colors hover:text-ink">{label}</a>)}
+          <nav className="hidden items-center gap-6 lg:flex xl:gap-7" aria-label="Asosiy menyu">
+            {NAV.filter(([, , desktop]) => desktop).map(([href, label]) => <a key={href} href={href} className="text-[14px] font-bold text-text-2 transition-colors hover:text-ink">{label}</a>)}
           </nav>
           <div className="flex items-center gap-1.5">
             <a href={`tel:${PHONE}`} className="num hidden min-h-11 items-center px-3 text-[14px] font-bold xl:flex">{PHONE_TEXT}</a>
@@ -469,8 +706,11 @@ export function LandingPage() {
 
       <main>
         <Hero />
+        <FreeAudit />
+        <Audience />
         <Tariffs />
         <Services />
+        <Cases />
         <Cabinet cabinet={cabinet} />
         <Faq />
         <Contact />

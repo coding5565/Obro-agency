@@ -21,6 +21,9 @@ class SocialAccountSerializer(serializers.ModelSerializer):
 class ClientSerializer(serializers.ModelSerializer):
     niche_label = serializers.CharField(source="get_niche_display", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
+    stage_label = serializers.CharField(source="get_stage_display", read_only=True)
+    owner_name = serializers.CharField(source="owner.full_name", read_only=True, default=None)
+    offered_tariff_name = serializers.CharField(source="offered_tariff.name", read_only=True, default=None)
     contacts = ClientContactSerializer(many=True, read_only=True)
     social_accounts = SocialAccountSerializer(many=True, read_only=True)
     active_project = serializers.SerializerMethodField()
@@ -28,7 +31,14 @@ class ClientSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
         fields = ["id", "name", "niche", "niche_label", "city", "status", "status_label", "source", "notes",
+                  "stage", "stage_label", "owner", "owner_name", "audit_score", "next_step", "next_step_date",
+                  "last_contact_at", "expected_amount", "runs_ads", "offered_tariff", "offered_tariff_name",
                   "contacts", "social_accounts", "active_project", "created_at"]
+
+    def validate_owner(self, owner):
+        if owner is not None and (owner.is_client or not owner.is_active):
+            raise serializers.ValidationError("Mas’ul faqat faol jamoa a’zosi bo‘ladi")
+        return owner
 
     def get_active_project(self, client):
         project = next((p for p in client.projects.all() if p.status == "active"), None)
@@ -43,6 +53,7 @@ class ClientSerializer(serializers.ModelSerializer):
         # Ichki izoh faqat mijozlarni boshqaradiganlarga ko'rinadi.
         if request and not request.user.has_obro_perm("clients.manage"):
             data.pop("notes", None)
+            data.pop("expected_amount", None)
         return data
 
 

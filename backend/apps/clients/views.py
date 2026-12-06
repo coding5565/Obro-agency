@@ -1,7 +1,12 @@
 from django.db.models import Prefetch
-from rest_framework import viewsets
+from rest_framework import status, viewsets
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 
 from apps.clients import serializers as s
+from apps.clients import services
 from apps.clients.models import ClientContact, ClientMembership, Project, ProjectAssignment, SocialAccount
 from apps.clients.selectors import visible_clients, visible_projects
 from common import access, audit
@@ -12,18 +17,41 @@ class ClientViewSet(viewsets.ModelViewSet):
     serializer_class = s.ClientSerializer
     permission_classes = [ObroPermission]
     required_perms = {"read": access.CLIENTS_VIEW, "write": access.CLIENTS_MANAGE}
-    filterset_fields = ["status", "niche"]
-    search_fields = ["name"]
+    filterset_fields = ["status", "niche", "stage", "owner"]
+    search_fields = ["name", "contacts__phone", "social_accounts__username"]
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
         projects = Project.objects.select_related("tariff_version__tariff")
-        return visible_clients(self.request.user).prefetch_related(
+        return visible_clients(self.request.user).select_related("owner", "offered_tariff").prefetch_related(
             "contacts", "social_accounts", Prefetch("projects", queryset=projects))
 
     def perform_create(self, serializer):
         client = serializer.save()
         audit.log(self.request.user, "client.create", client, after=audit.snapshot(client))
+
+    def perform_update(self, serializer):
+        before = audit.snapshot(serializer.instance)
+        client = serializer.save()
+        audit.log(self.request.user, "client.update", client, before=before, after=audit.snapshot(client))
+
+
+class AuditRequestView(APIView):
+    """Saytdagi «Bepul audit» formasi. Kirish talab qilinmaydi, IP bo'yicha cheklangan."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_form"
+
+    def post(self, request):
+        data = request.data
+        # Bot to'ldiradigan yashirin maydon: to'ldirilgan bo'lsa jim qabul qilamiz, lekin hech narsa yozmaymiz.
+        if str(data.get("website") or "").strip():
+            return Response({"ok": True}, status=status.HTTP_201_CREATED)
+        services.create_audit_request(full_name=str(data.get("full_name") or ""), phone=str(data.get("phone") or ""),
+                                      instagram=str(data.get("instagram") or ""))
+        return Response({"ok": True}, status=status.HTTP_201_CREATED)
 
 
 class ClientContactViewSet(viewsets.ModelViewSet):
