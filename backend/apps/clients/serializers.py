@@ -36,9 +36,21 @@ class ClientSerializer(serializers.ModelSerializer):
                   "contacts", "social_accounts", "active_project", "created_at"]
 
     def validate_owner(self, owner):
-        if owner is not None and (owner.is_client or not owner.is_active):
+        # Ishdan ketgan xodim mas'ul bo'lib qolgan lidni saqlash mumkin; faqat yangi tanlov tekshiriladi.
+        unchanged = owner is not None and owner.pk == getattr(self.instance, "owner_id", None)
+        if owner is not None and not unchanged and (owner.is_client or not owner.is_active):
             raise serializers.ValidationError("Mas’ul faqat faol jamoa a’zosi bo‘ladi")
         return owner
+
+    def validate(self, attrs):
+        # Migratsiyadagi qoida: lid bo'lmagan (shartnoma qilgan) mijoz voronkada «Shartnoma» bosqichida turadi.
+        # Faqat yaratishda yoki holat o'zgarganda qo'llanadi; bosqich qo'lda berilsa, o'shanisi qoladi.
+        status = attrs.get("status", getattr(self.instance, "status", "lead"))
+        status_changed = self.instance is None or status != self.instance.status
+        stage = getattr(self.instance, "stage", "new")
+        if status_changed and "stage" not in attrs and status != "lead" and stage in Client.OPEN_STAGES:
+            attrs["stage"] = "won"
+        return attrs
 
     def get_active_project(self, client):
         project = next((p for p in client.projects.all() if p.status == "active"), None)

@@ -1,6 +1,8 @@
 """Sotuv voronkasi (Notion «Bizneslar ro'yxati») va saytdagi «Bepul audit» formasi."""
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.catalog.models import Tariff
 from apps.clients.models import Client, SocialAccount
@@ -19,6 +21,14 @@ FORM = {"full_name": "Dilnoza", "phone": "90 123 45 67", "instagram": "https://w
     ("instagram.com/Obro_Agency?igsh=abc", "obro_agency"),
     ("", ""),
     ("salom dunyo!", ""),
+    # Post, reels va boshqa sahifa havolalaridan sahifa nomi chiqmaydi — bo'sh qaytadi (formada xato).
+    ("https://www.instagram.com/p/C9xyz123/?igsh=abc", ""),
+    ("instagram.com/reel/C9xyz/", ""),
+    ("instagram.com/explore", ""),
+    ("https://instagram.com", ""),
+    ("instagram.com/stories/nur_klinika/123", "nur_klinika"),
+    ("https://instagram.com/_u/nur_klinika", "nur_klinika"),
+    ("https://www.instagram.com/nur_klinika?utm_source=qr", "nur_klinika"),
 ])
 def test_instagram_username(raw, expected):
     assert instagram_username(raw) == expected
@@ -54,6 +64,28 @@ class TestAuditForm:
         lead = Client.objects.get(name="@nur_klinika")
         assert not lead.social_accounts.exists()
 
+    def test_non_object_body_is_400_not_500(self, db):
+        for body in ([1, 2], "abc"):
+            assert APIClient().post(AUDIT_URL, body, format="json").status_code == 400
+
+    def test_spoofed_forwarded_for_does_not_bypass_ip_limit(self, db, settings, monkeypatch):
+        # Serverdagidek: nginx yagona proksi va haqiqiy IP'ni X-Forwarded-For oxiriga qo'shadi.
+        settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": 1}
+        monkeypatch.setattr(ScopedRateThrottle, "THROTTLE_RATES", {"public_form": "2/hour"})
+        cache.clear()
+        codes = [APIClient().post(AUDIT_URL, {**FORM, "phone": f"90 000 00 0{i}", "instagram": f"lid_{i}"},
+                                  format="json", HTTP_X_FORWARDED_FOR=f"10.0.0.{i}, 5.5.5.5").status_code
+                 for i in range(4)]
+        assert codes == [201, 201, 429, 429]
+        assert Client.objects.count() == 2
+
+    def test_hourly_cap_stops_floods(self, rahbar, monkeypatch):
+        monkeypatch.setattr("apps.clients.services.AUDIT_HOURLY_CAP", 2)
+        codes = [APIClient().post(AUDIT_URL, {**FORM, "phone": f"90 000 00 0{i}", "instagram": f"lid_{i}"},
+                                  format="json").status_code for i in range(3)]
+        assert codes == [201, 201, 429]
+        assert Notification.objects.filter(user=rahbar, kind="client.lead").count() == 2
+
     def test_logged_in_token_is_ignored(self, client_user):
         # Kabinetga kirgan mijoz ham formani yubora oladi (token kerak emas, xalaqit ham bermaydi).
         assert api_for(client_user).post(AUDIT_URL, FORM, format="json").status_code == 201
@@ -78,6 +110,37 @@ class TestPipelineFields:
         from apps.core.models import AuditLog
 
         assert AuditLog.objects.filter(action="client.update", entity_id=str(lead.pk)).exists()
+
+    def test_signed_client_lands_in_won_stage(self, rahbar):
+        api = api_for(rahbar)
+        created = api.post("/api/v1/clients/", {"name": "Imzolangan", "status": "active"}, format="json")
+        assert created.status_code == 201 and created.data["stage"] == "won"
+        lead = Client.objects.create(name="Lid", stage="meeting")
+        assert api.patch(f"/api/v1/clients/{lead.pk}/", {"status": "active"}, format="json").data["stage"] == "won"
+        # Qo'lda tanlangan bosqich va holatga tegmaydigan tahrir bosqichni o'zgartirmaydi.
+        upsell = Client.objects.create(name="Qo‘shimcha taklif", status="active", stage="proposal")
+        assert api.patch(f"/api/v1/clients/{upsell.pk}/", {"next_step": "Qo‘ng‘iroq"},
+                         format="json").data["stage"] == "proposal"
+
+    def test_unchanged_inactive_owner_does_not_block_saving(self, rahbar, team):
+        lead = Client.objects.create(name="Lid", owner=team["smm"])
+        team["smm"].is_active = False
+        team["smm"].save(update_fields=["is_active"])
+        body = {"owner": team["smm"].pk, "next_step": "Yozish"}
+        response = api_for(rahbar).patch(f"/api/v1/clients/{lead.pk}/", body, format="json")
+        assert response.status_code == 200, response.data
+        other = Client.objects.create(name="Boshqa lid")
+        assert api_for(rahbar).patch(f"/api/v1/clients/{other.pk}/", {"owner": team["smm"].pk},
+                                     format="json").status_code == 400
+
+    def test_cannot_sort_by_hidden_amount(self, team, project, other_project):
+        from tests.conftest import make_project
+
+        second = make_project("Aa mijoz", "basic", {"smm": team["smm"]})
+        Client.objects.filter(pk=project.client_id).update(expected_amount=10)
+        Client.objects.filter(pk=second.client_id).update(expected_amount=5000)
+        rows = api_for(team["smm"]).get("/api/v1/clients/", {"ordering": "-expected_amount"}).data["results"]
+        assert [r["name"] for r in rows] == ["Aa mijoz", "Klinika A"]
 
     def test_score_limit_and_owner_must_be_team(self, rahbar, client_user):
         lead = Client.objects.create(name="Lid")

@@ -1,5 +1,5 @@
 import { ArrowRight, BarChart3, CalendarCheck, Check, ChevronDown, Clapperboard, Clock, Copy, FileText, GraduationCap, HeartPulse, Image, LoaderCircle, LogIn, MapPin, Menu, Phone, Play, Plus, RotateCcw, ShieldCheck, Sparkles, Store, Target, UserRound, Video, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, CSSProperties, FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError, post } from '../../shared/api/client'
@@ -132,9 +132,9 @@ function Hero() {
             Kontent, reklama va tahlil — bitta tizimda. Har bir ishni telefoningizdagi shaxsiy kabinetda ko‘rib, tasdiqlab turasiz.
           </p>
           <ul className="mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
-            {[['4 ta', 'tarif'], ['$500', 'dan, oyiga'], ['Kabinet', 'shaxsiy, har tarifda']].map(([big, small]) => (
+            {[['4 ta', 'tarif'], ['$500', 'dan, oyiga'], ['Shaxsiy', 'kabinet — har tarifda']].map(([big, small]) => (
               <li key={big} className="rounded-2xl bg-white/70 px-2 py-2.5">
-                <b className="block font-display text-[19px] leading-none sm:text-[22px]">{big}</b>
+                <b className="block font-display text-[clamp(15px,4.6vw,19px)] leading-none sm:text-[22px]">{big}</b>
                 <span className="mt-1 block text-[12px] leading-tight font-semibold text-text-2">{small}</span>
               </li>
             ))}
@@ -182,10 +182,10 @@ function Hero() {
 type AuditField = 'full_name' | 'phone' | 'instagram'
 type AuditErrors = Partial<Record<AuditField | 'detail', string>>
 
-const AUDIT_FIELDS: { key: AuditField; label: string; placeholder: string; type: string; inputMode?: 'tel' | 'text'; autoComplete: string }[] = [
+const AUDIT_FIELDS: { key: AuditField; label: string; placeholder: string; type: string; inputMode?: 'tel' | 'text'; autoComplete: string; handle?: boolean }[] = [
   { key: 'full_name', label: 'Ismingiz', placeholder: 'Ismingiz', type: 'text', autoComplete: 'name' },
   { key: 'phone', label: 'Telefon', placeholder: '+998 90 123 45 67', type: 'tel', inputMode: 'tel', autoComplete: 'tel' },
-  { key: 'instagram', label: 'Instagram sahifangiz', placeholder: '@sahifa_nomi', type: 'text', autoComplete: 'off' },
+  { key: 'instagram', label: 'Instagram sahifangiz', placeholder: '@sahifa_nomi', type: 'text', autoComplete: 'off', handle: true },
 ]
 
 function fieldError(data: unknown, key: string) {
@@ -198,7 +198,15 @@ function AuditForm() {
   const [errors, setErrors] = useState<AuditErrors>({})
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState(false)
+  const doneRef = useRef<HTMLHeadingElement>(null)
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value })
+
+  // Ekran o'qiydigan dastur uchun: xato bo'lsa birinchi xato maydonga, yuborilgach sarlavhaga o'tamiz.
+  useEffect(() => {
+    const first = AUDIT_FIELDS.find((field) => errors[field.key])
+    if (first) document.getElementById(`audit-${first.key}`)?.focus()
+  }, [errors])
+  useEffect(() => { if (done) doneRef.current?.focus() }, [done])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -230,7 +238,7 @@ function AuditForm() {
     return (
       <div role="status" className="rounded-[26px] bg-white p-6 text-center shadow-card ring-2 ring-gold sm:p-8">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gold"><Check size={30} strokeWidth={3} /></span>
-        <h3 className="mt-4 font-display text-[23px] leading-tight font-bold">So‘rovingiz qabul qilindi!</h3>
+        <h3 ref={doneRef} tabIndex={-1} className="mt-4 font-display text-[23px] leading-tight font-bold outline-none">So‘rovingiz qabul qilindi!</h3>
         <p className="mt-2 text-[15.5px] leading-relaxed text-text-2">
           {form.full_name.trim()}, 2 ish kuni ichida sahifangizni tekshirib, <b className="num whitespace-nowrap text-ink">{form.phone}</b> raqamiga bog‘lanamiz.
         </p>
@@ -256,7 +264,8 @@ function AuditForm() {
         {AUDIT_FIELDS.map((field) => (
           <label key={field.key} className="block">
             <span className="mb-1.5 block text-[13.5px] font-bold">{field.label}</span>
-            <input type={field.type} inputMode={field.inputMode} autoComplete={field.autoComplete} placeholder={field.placeholder}
+            <input id={`audit-${field.key}`} type={field.type} inputMode={field.inputMode} autoComplete={field.autoComplete} placeholder={field.placeholder}
+              autoCapitalize={field.handle ? 'none' : undefined} autoCorrect={field.handle ? 'off' : undefined} spellCheck={field.handle ? false : undefined}
               value={form[field.key]} onChange={set(field.key)} aria-invalid={Boolean(errors[field.key])} aria-describedby={errors[field.key] ? `audit-${field.key}-error` : undefined}
               className={`min-h-[54px] w-full rounded-2xl border-2 bg-ivory px-4 text-[16px] font-semibold outline-none placeholder:font-medium placeholder:text-muted focus:border-ink focus:bg-white ${errors[field.key] ? 'border-bad' : 'border-transparent'}`} />
             {errors[field.key] && <span id={`audit-${field.key}-error`} className="mt-1 block text-[13px] font-semibold text-bad">{errors[field.key]}</span>}
@@ -271,7 +280,6 @@ function AuditForm() {
       <button type="submit" disabled={sending} className="mt-5 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98] disabled:opacity-70">
         {sending ? <><LoaderCircle size={18} className="animate-spin" />Yuborilmoqda…</> : <>Auditni olish<ArrowRight size={18} /></>}
       </button>
-      <p className="mt-3 text-center text-[12.5px] text-muted">Raqamingiz faqat audit natijasini aytish uchun kerak.</p>
     </form>
   )
 }

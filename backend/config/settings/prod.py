@@ -1,5 +1,5 @@
 from .base import *  # noqa: F401,F403
-from .base import SECRET_KEY, env, env_bool
+from .base import REST_FRAMEWORK, SECRET_KEY, env, env_bool
 
 DEBUG = False
 MEDIA_X_ACCEL_PREFIX = env("MEDIA_X_ACCEL_PREFIX", "/protected-media/")
@@ -21,6 +21,12 @@ CSRF_COOKIE_SECURE = HTTPS_ENABLED
 REFRESH_COOKIE_SECURE = HTTPS_ENABLED
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+# nginx — yagona proksi: X-Forwarded-For'dagi oxirgi manzil haqiqiy IP. Aks holda mijoz sarlavhani
+# o'zi yozib IP cheklovini (login, saytdagi forma) aylanib o'tadi.
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": 1}
+# Cheklov hisoblagichlari gunicorn'ning hamma worker'lari uchun bitta bo'lishi kerak.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "obro_cache"}}
 
 LOGGING = {
     "version": 1,

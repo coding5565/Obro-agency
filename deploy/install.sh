@@ -98,6 +98,7 @@ set -a; . "$ENV_FILE"; set +a
 log "Migratsiya va statik fayllar"
 cd "$APP/backend"
 "$VENV/bin/python" manage.py migrate --noinput -v 0
+"$VENV/bin/python" manage.py createcachetable -v 0
 "$VENV/bin/python" manage.py collectstatic --noinput -v 0
 "$VENV/bin/python" manage.py seed_obro -v 0
 chown -R obro:obro "$ROOT"

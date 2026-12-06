@@ -13,7 +13,8 @@ export const RELEASES: Release[] = [
     title: 'Bepul audit formasi va sotuv voronkasi',
     changes: [
       { area: 'obroagency.uz', items: ['«Bepul audit» bloki va formasi: ism, telefon va Instagram yuboriladi, so‘rov CRM’ga «Yangi» bosqichdagi potensial mijoz bo‘lib tushadi, rahbarlarga xabar boradi', 'Yangi bloklar: «Kimlar uchun», «Ishlarimiz» (Yuksalish maktabi), pastda «Avval bepul audit — keyin aniq taklif»', 'Birinchi ekran va savol-javoblar yangilandi, «Qancha vaqtda natija ko‘rinadi?» savoli qo‘shildi'] },
-      { area: 'Mijozlar', items: ['«Voronka» ko‘rinishi: kartochkani surib bosqichini o‘zgartirasiz (Yangi → Bog‘lanildi → Audit yuborildi → Uchrashuv → Taklif yuborildi → Shartnoma / Rad etdi)', 'Mijoz sahifasida «Sotuv voronkasi» kartochkasi: mas’ul, audit bali, keyingi qadam va sanasi, oxirgi aloqa, oylik summa, taklif qilingan tarif, reklama beryaptimi', 'Qidiruv telefon raqami va Instagram nomi bo‘yicha ham ishlaydi; yangi sohalar: mebel, to‘yxona, avtosalon'] },
+      { area: 'Mijozlar', items: ['«Voronka» ko‘rinishi: kartochkani surib bosqichini o‘zgartirasiz (Yangi → Bog‘lanildi → Audit yuborildi → Uchrashuv → Taklif yuborildi → Shartnoma / Rad etdi)', 'Mijoz sahifasida «Sotuv voronkasi» kartochkasi: mas’ul, audit bali, keyingi qadam va sanasi, oxirgi aloqa, oylik summa, taklif qilingan tarif, reklama beryaptimi', 'Qidiruv telefon raqami va Instagram nomi (@ bilan ham) bo‘yicha ishlaydi; yangi sohalar: mebel, to‘yxona, avtosalon', 'Telefonda «Voronka» va «Vazifalar» doskasida kartochkani barmoq bilan uzoq bosib surish mumkin'] },
+      { area: 'Xavfsizlik', items: ['Saytdagi forma va kirish sahifasi uchun IP cheklovi endi aylanib o‘tib bo‘lmaydi; saytdan soatiga 30 tadan ortiq so‘rov kelsa, yangi lid ochilmaydi'] },
     ],
   },
   {

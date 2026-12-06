@@ -1,5 +1,8 @@
+from collections.abc import Mapping
+
 from django.db.models import Prefetch
 from rest_framework import status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -19,6 +22,8 @@ class ClientViewSet(viewsets.ModelViewSet):
     required_perms = {"read": access.CLIENTS_VIEW, "write": access.CLIENTS_MANAGE}
     filterset_fields = ["status", "niche", "stage", "owner"]
     search_fields = ["name", "contacts__phone", "social_accounts__username"]
+    # Faqat shu maydonlar bo'yicha saralanadi: yashirin maydonlar (oylik summa, izoh) orqali tartib bilib bo'lmasin.
+    ordering_fields = ["name", "created_at", "status", "stage", "next_step_date", "last_contact_at"]
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
@@ -46,6 +51,8 @@ class AuditRequestView(APIView):
 
     def post(self, request):
         data = request.data
+        if not isinstance(data, Mapping):
+            raise ValidationError({"detail": "So‘rov noto‘g‘ri yuborildi."})
         # Bot to'ldiradigan yashirin maydon: to'ldirilgan bo'lsa jim qabul qilamiz, lekin hech narsa yozmaymiz.
         if str(data.get("website") or "").strip():
             return Response({"ok": True}, status=status.HTTP_201_CREATED)

@@ -1,4 +1,4 @@
-import { DndContext, DragOverlay, pointerWithin, PointerSensor, rectIntersection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import type { CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Flag, Link2, MessageSquare, Plus, Send } from 'lucide-react'
@@ -99,8 +99,9 @@ export function TasksPage() {
   })
 
   const canMove = (t: Task) => manage || t.assignee === null || t.assignee === user?.id
+  // Sichqoncha va barmoq alohida: PointerSensor teginishni o'zi olib, telefonda uzoq bosib surish ishlamay qolardi.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
   )
   const onDragStart = (e: DragStartEvent) => setDragging(all.find((t) => t.id === e.active.id) ?? null)

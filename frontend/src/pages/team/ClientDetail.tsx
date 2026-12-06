@@ -24,6 +24,7 @@ export function ClientDetailPage() {
   const [script, setScript] = useState(false)
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['client', id] })
+    queryClient.invalidateQueries({ queryKey: ['clients'] })
     queryClient.invalidateQueries({ queryKey: ['projects'] })
   }
   const setStatus = useMutation({

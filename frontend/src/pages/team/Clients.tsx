@@ -1,4 +1,4 @@
-import { DndContext, DragOverlay, pointerWithin, PointerSensor, rectIntersection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import type { CollisionDetection, DragEndEvent } from '@dnd-kit/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, PhoneCall, Plus } from 'lucide-react'
@@ -52,7 +52,8 @@ export function ClientsPage() {
   const queryKey = ['clients', search, status, view]
   const list = useQuery({
     queryKey,
-    queryFn: () => get<Page<Client>>('/clients/', { search, status, page_size: view === 'board' ? 500 : undefined }),
+    // Instagram nomlari '@'siz saqlanadi: «@nom» deb qidirilsa ham topilsin.
+    queryFn: () => get<Page<Client>>('/clients/', { search: search.trim().replace(/(^|\s)@+/g, '$1'), status, page_size: view === 'board' ? 500 : undefined }),
   })
   const open = list.data?.results.filter((c) => OPEN_STAGES.includes(c.stage)) ?? []
   const openSum = open.reduce((sum, c) => sum + amount(c), 0)
@@ -118,8 +119,9 @@ function PipelineBoard({ clients, queryKey, canMove }: { clients: Client[]; quer
       queryClient.invalidateQueries({ queryKey: ['client', String(client.id)] })
     },
   })
+  // Sichqoncha va barmoq alohida: PointerSensor teginishni o'zi olib, telefonda uzoq bosib surish ishlamay qolardi.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
   )
   const onDragEnd = (e: DragEndEvent) => {

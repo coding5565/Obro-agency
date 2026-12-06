@@ -33,6 +33,7 @@ class Client(models.Model):
         ("won", "Shartnoma"),
         ("lost", "Rad etdi"),
     ]
+    OPEN_STAGES = ("new", "contacted", "audit", "meeting", "proposal")
 
     name = models.CharField("Nomi", max_length=150)
     niche = models.CharField(max_length=20, choices=NICHE_CHOICES, default="other")
