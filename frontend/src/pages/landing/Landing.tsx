@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, CalendarCheck, Check, ChevronDown, Clapperboard, Clock, Copy, FileText, GraduationCap, HeartPulse, Image, LoaderCircle, LogIn, MapPin, Menu, Phone, Play, Plus, RotateCcw, ShieldCheck, Sparkles, Store, Target, UserRound, Video, X } from 'lucide-react'
+import { ArrowRight, BarChart3, CalendarCheck, Check, ChevronDown, Clapperboard, Clock, Copy, FileText, GraduationCap, HeartPulse, Image, LoaderCircle, LogIn, MapPin, Menu, Play, Plus, RotateCcw, ShieldCheck, Sparkles, Store, Target, UserRound, Video, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, CSSProperties, FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -6,64 +6,31 @@ import { ApiError, post } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthProvider'
 import { InstallApp } from '../../shared/InstallApp'
 import { TargetMark } from '../../shared/ui/Logo'
+import { ContactDock, InstagramIcon, Kicker, SectionTitle, SiteFooter, TelegramIcon, TierCard } from '../public/bits'
+import { useSiteChrome } from '../public/useSiteChrome'
+import { AUDIENCE_GROUPS, EXTRA_TEXTS, FAQ_ITEMS, INSTAGRAM, MAP, PHONE, PHONE_TEXT, STEP_TEXTS, TELEGRAM, TIERS } from '../public/site'
+import type { TierName } from '../public/site'
 import './landing.css'
 
 // Mijozga havola qilib yuboriladigan sahifa: telefonda oddiy, uzun, pastga suriladigan sahifa (slayd emas).
-// Narx va xizmatlar tijoriy taklifdan. Mijozlar soni yoki sharh kabi tasdiqlanmagan raqam yozilmaydi.
-const TELEGRAM = 'https://t.me/im_ibrokhimov'
-const INSTAGRAM = 'https://www.instagram.com/obroagency/'
-const MAP = 'https://www.google.com/maps/search/?api=1&query=C-space+coworking+Farg%27ona'
-const PHONE = '+998936444039'
-const PHONE_TEXT = '+998 93 644 40 39'
+// Narx va xizmatlar tijoriy taklifdan (public/site.ts). Mijozlar soni yoki sharh kabi tasdiqlanmagan raqam yozilmaydi.
 
 // Uchinchi qiymat: kompyuterdagi yuqori menyuda ham ko'rinadimi (joy tor, telefon menyusida hammasi bor).
 const NAV: [string, string, boolean][] = [['#audit', 'Bepul audit', true], ['#tariflar', 'Tariflar', true], ['#xizmatlar', 'Nima qilamiz', true], ['#ishlar', 'Ishlarimiz', true], ['#kabinet', 'Kabinet', true], ['#savollar', 'Savollar', true], ['#aloqa', 'Aloqa', false]]
 
-type TierName = 'Lite' | 'Basic' | 'Standard' | 'Premium'
+const STEP_ICONS = [<Target key="1" size={22} />, <Clapperboard key="2" size={22} />, <Sparkles key="3" size={22} />, <BarChart3 key="4" size={22} />]
+const STEPS: [string, string, ReactNode][] = STEP_TEXTS.map(([title, text], i) => [title, text, STEP_ICONS[i]])
 
-interface Tier { name: TierName; price: number; post: number; stories: number; reels: number; extras: string[]; studio: boolean; stage: string; forWhom: string }
+const EXTRA_ICONS = [<Video key="v" size={20} />, <UserRound key="m" size={20} />, <MapPin key="l" size={20} />, <Sparkles key="d" size={20} />]
+const EXTRAS: { title: string; text: string; icon: ReactNode }[] = EXTRA_TEXTS.map(([title, text], i) => ({ title, text, icon: EXTRA_ICONS[i] }))
 
-const TARGET = 'Target reklama sozlamalari'
-const PLAN = '1 oylik kontent-reja'
-
-const TIERS: Tier[] = [
-  { name: 'Lite', price: 500, post: 6, stories: 10, reels: 10, extras: [TARGET, PLAN], studio: false, stage: 'Sinab ko‘raman', forWhom: 'Sahifasini muntazam yuritishni va reklamani sinab ko‘rishni boshlamoqchi bo‘lgan kichik bizneslar uchun.' },
-  { name: 'Basic', price: 800, post: 8, stories: 15, reels: 12, extras: [TARGET, PLAN], studio: false, stage: 'Tartibga solaman', forWhom: 'Yangi bizneslar, shaxsiy brendlar va ijtimoiy tarmoqlarini tartibga keltirmoqchi bo‘lgan kompaniyalar uchun.' },
-  { name: 'Standard', price: 1000, post: 10, stories: 20, reels: 14, extras: ['Profilni optimallashtirish', TARGET, PLAN], studio: true, stage: 'Rivojlanyapman', forWhom: 'Faoliyatini tizimli yo‘lga qo‘yishni, brend imijini yaxshilashni va sifatli kontent orqali yangi mijozlarni jalb qilishni istagan bizneslar uchun.' },
-  { name: 'Premium', price: 1500, post: 12, stories: 20, reels: 16, extras: ['Profil va brend tahlili', TARGET, PLAN], studio: true, stage: 'Bozorda kuchayaman', forWhom: 'Marketingga jiddiy investitsiya qilayotgan, bozordagi o‘rnini kuchaytirish va tizimli rivojlanishni maqsad qilgan bizneslar uchun.' },
-]
-
-const STEPS: [string, string, ReactNode][] = [
-  ['G‘oya va strategiya', 'Auditoriya, raqobatchilar va bozorni o‘rganib, kontent strategiyasini tuzamiz.', <Target key="1" size={22} />],
-  ['Kontent ishlab chiqarish', 'Video olish, montaj, dizayn va matn. Hammasi brendingizga mos.', <Clapperboard key="2" size={22} />],
-  ['Reklama va test', 'Turli kreativlarni sinab, eng samarali auditoriyani topamiz.', <Sparkles key="3" size={22} />],
-  ['Tahlil va optimallashtirish', 'Ko‘rishlar, murojaatlar, lidlar va xarajatlarni kuzatib, natijani yaxshilaymiz.', <BarChart3 key="4" size={22} />],
-]
-
-const EXTRAS: { title: string; text: string; icon: ReactNode }[] = [
-  { title: 'Video suratga olish', text: 'Lokatsiya va uskunalar bilan', icon: <Video size={20} /> },
-  { title: 'Model yoki brend face', text: 'Professional', icon: <UserRound size={20} /> },
-  { title: 'Lokatsiya', text: 'Suratga olish uchun mos joy', icon: <MapPin size={20} /> },
-  { title: 'Dizayn, animatsiya, 3D', text: 'Qo‘shimcha ishlab chiqarish', icon: <Sparkles size={20} /> },
-]
-
-const FAQ: [string, string][] = [
-  ['Xizmat qanday asosda beriladi?', 'Shartnoma asosida, oylik to‘lov bilan. Minimal muddat — 1 oy. Har oy oxirida hisobot va keyingi oy rejasini birga tasdiqlaymiz.'],
-  ['Reklama budjeti narxga kiradimi?', 'Yo‘q. Reklama budjetini o‘zingiz belgilaysiz va to‘g‘ridan-to‘g‘ri Meta’ga to‘lanadi. Biz uni sozlaymiz, test qilamiz va natijasini kabinetda ko‘rsatamiz.'],
-  ['Syomka, model va lokatsiya paketga kiradimi?', 'Paketdagi kontent uchun oddiy syomkalar kiradi. Alohida syomka kunlari, model yoki maxsus lokatsiya kerak bo‘lsa, alohida kelishiladi. Standard va Premium tariflarida studiya bonus sifatida beriladi.'],
-  ['Savdo sonini kafolatlaysizmi?', 'Savdo sizning sotuv jarayoningizga ham bog‘liq, shuning uchun uni kafolatlamaymiz. Biz murojaatlar oqimini, ularning narxini va o‘sishini ochiq ko‘rsatamiz — va sotuv jarayoningizni yaxshilash bo‘yicha ham maslahat beramiz.'],
-  ['Ish qanday ketayotganini qayerdan ko‘raman?', 'Telefoningizdagi shaxsiy kabinetda: kontent kalendari, tasdiqlash uchun materiallar va oylik hisobot.'],
-  ['Qancha vaqtda natija ko‘rinadi?', 'Birinchi 2 haftada kontent va reklama ishga tushadi, birinchi murojaatlar odatda shu davrda keladi. Barqaror natija 2–3 oyda shakllanadi.'],
-]
+const FAQ: [string, string][] = [FAQ_ITEMS.basis, FAQ_ITEMS.budget, FAQ_ITEMS.shoot, FAQ_ITEMS.guarantee, FAQ_ITEMS.cabinet, FAQ_ITEMS.timing]
 
 // Bepul audit: sahifa 5 yo'nalishda tekshiriladi.
 const AUDIT_AREAS = ['Profil', 'Kontent', 'Faollik', 'Reklama', 'Sotuvga yo‘l']
 
-const AUDIENCE: { title: string; items: string[]; icon: ReactNode }[] = [
-  { title: 'Ta’lim', items: ['O‘quv markazlar', 'Xususiy maktablar', 'Bog‘chalar'], icon: <GraduationCap size={22} /> },
-  { title: 'Tibbiyot va go‘zallik', items: ['Klinikalar', 'Stomatologiya', 'Kosmetologiya'], icon: <HeartPulse size={22} /> },
-  { title: 'Xizmat va savdo', items: ['Restoranlar', 'Mebel', 'To‘yxonalar', 'Avtosalonlar'], icon: <Store size={22} /> },
-]
+const AUDIENCE_ICONS = [<GraduationCap key="t" size={22} />, <HeartPulse key="s" size={22} />, <Store key="x" size={22} />]
+const AUDIENCE: { title: string; items: string[]; icon: ReactNode }[] = AUDIENCE_GROUPS.map(([title, items], i) => ({ title, items, icon: AUDIENCE_ICONS[i] }))
 
 // Ishlarimiz. Faqat tasdiqlangan raqam yoziladi: null yoki bo'sh qiymat saytda ko'rinmaydi.
 // Raqamlar aniq bo'lganda shu yerni to'ldiring (masalan reach: ['8 000', '42 000'], inquiries: 37).
@@ -82,43 +49,6 @@ const CASES: CaseStudy[] = [
   { name: 'Yuksalish maktabi', meta: 'Farg‘ona · Basic tarif', task: '', reels: null, done: ['Kontent-reja', 'Target reklama'], reach: null, inquiries: null, followers: null },
 ]
 
-function telegramFor(plan: string) {
-  return `${TELEGRAM}?text=${encodeURIComponent(`Assalomu alaykum! ${plan} tarifi haqida bilmoqchi edim.`)}`
-}
-
-function InstagramIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  )
-}
-
-function TelegramIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
-      <path d="M21.5 4 2.8 11.2c-.6.2-.6 1 0 1.2l4.7 1.6 1.8 5.6c.2.5.8.6 1.1.3l2.7-2.5 4.8 3.5c.5.3 1.1.1 1.2-.5L22.3 4.8c.1-.6-.4-1-.8-.8Z" />
-      <path d="m7.5 14 10-6.5-7 7.8" />
-    </svg>
-  )
-}
-
-function Kicker({ children }: { children: ReactNode }) {
-  return <div className="mono mb-3 text-[11.5px] tracking-[0.16em] text-text-2 uppercase">{children}</div>
-}
-
-function SectionTitle({ kicker, children, sub }: { kicker: string; children: ReactNode; sub?: string }) {
-  return (
-    <div className="mb-7 max-w-[680px]">
-      <Kicker>{kicker}</Kicker>
-      <h2 className="display text-[clamp(30px,8vw,56px)]">{children}</h2>
-      {sub && <p className="mt-3 text-[16px] leading-relaxed text-text-2">{sub}</p>}
-    </div>
-  )
-}
-
 function Hero() {
   const standard = TIERS.find((t) => t.name === 'Standard')!
   return (
@@ -126,10 +56,10 @@ function Hero() {
       <TargetMark size={460} color="#121210" className="pointer-events-none absolute -top-24 -right-40 -z-10 opacity-[0.07] sm:-right-24" />
       <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-[calc(env(safe-area-inset-top)+80px)] pb-4 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-[calc(env(safe-area-inset-top)+120px)] lg:pb-16">
         <div>
-          <div className="mono mb-3 text-[11px] tracking-[0.16em] uppercase sm:text-[12px]">SMM agentlik · Farg‘ona</div>
-          <h1 className="display text-[clamp(38px,11vw,96px)]">Mijozingiz<br /><span className="serif text-[1.14em]">nishonda.</span></h1>
+          <h1 className="mono mb-3 text-[11px] tracking-[0.16em] uppercase sm:text-[12px]">SMM agentlik · Farg‘ona</h1>
+          <p className="display text-[clamp(38px,11vw,96px)]">Mijozingiz<br /><span className="serif text-[1.14em]">nishonda.</span></p>
           <p className="mt-3 max-w-[520px] text-[16.5px] leading-[1.42] font-semibold sm:text-[19px]">
-            Kontent, reklama va tahlil — bitta tizimda. Har bir ishni telefoningizdagi shaxsiy kabinetda ko‘rib, tasdiqlab turasiz.
+            Instagram uchun kontent, target reklama va tahlil — bitta tizimda. Har bir ishni telefoningizdagi shaxsiy kabinetda ko‘rib, tasdiqlab turasiz.
           </p>
           <ul className="mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
             {[['4 ta', 'tarif'], ['$500', 'dan, oyiga'], ['Shaxsiy', 'kabinet — har tarifda']].map(([big, small]) => (
@@ -193,13 +123,27 @@ function fieldError(data: unknown, key: string) {
   return Array.isArray(value) ? value.join(' ') : typeof value === 'string' ? value : undefined
 }
 
-function AuditForm() {
+export function AuditForm() {
   const [form, setForm] = useState({ full_name: '', phone: '', instagram: '', website: '' })
   const [errors, setErrors] = useState<AuditErrors>({})
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState(false)
+  const [ready, setReady] = useState(false)
   const doneRef = useRef<HTMLHeadingElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value })
+
+  // Forma tayyor HTML bilan JavaScript'dan oldin ko'rinadi. Shu paytda yozilgan qiymatlar yo'qolmasin:
+  // sahifa «jonlanganda» ular formadan olinadi, tugma esa shundan keyingina ishlaydi.
+  useEffect(() => {
+    const el = formRef.current
+    if (el) {
+      const data = new FormData(el)
+      const typed = (key: keyof typeof form) => String(data.get(key) ?? '')
+      setForm((prev) => ({ full_name: typed('full_name') || prev.full_name, phone: typed('phone') || prev.phone, instagram: typed('instagram') || prev.instagram, website: typed('website') || prev.website }))
+    }
+    setReady(true)
+  }, [])
 
   // Ekran o'qiydigan dastur uchun: xato bo'lsa birinchi xato maydonga, yuborilgach sarlavhaga o'tamiz.
   useEffect(() => {
@@ -250,7 +194,7 @@ function AuditForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="relative rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-30px_rgb(18_18_16/0.45)] ring-2 ring-gold sm:p-7">
+    <form ref={formRef} onSubmit={submit} noValidate className="relative rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-30px_rgb(18_18_16/0.45)] ring-2 ring-gold sm:p-7">
       <div className="mb-5 flex items-center gap-4">
         <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full border-[6px] border-gold bg-gold-soft" aria-hidden>
           <span className="font-display text-[20px] leading-none font-bold">?<span className="text-[12px] text-text-2">/100</span></span>
@@ -264,7 +208,7 @@ function AuditForm() {
         {AUDIT_FIELDS.map((field) => (
           <label key={field.key} className="block">
             <span className="mb-1.5 block text-[13.5px] font-bold">{field.label}</span>
-            <input id={`audit-${field.key}`} type={field.type} inputMode={field.inputMode} autoComplete={field.autoComplete} placeholder={field.placeholder}
+            <input id={`audit-${field.key}`} name={field.key} type={field.type} inputMode={field.inputMode} autoComplete={field.autoComplete} placeholder={field.placeholder}
               autoCapitalize={field.handle ? 'none' : undefined} autoCorrect={field.handle ? 'off' : undefined} spellCheck={field.handle ? false : undefined}
               value={form[field.key]} onChange={set(field.key)} aria-invalid={Boolean(errors[field.key])} aria-describedby={errors[field.key] ? `audit-${field.key}-error` : undefined}
               className={`min-h-[54px] w-full rounded-2xl border-2 bg-ivory px-4 text-[16px] font-semibold outline-none placeholder:font-medium placeholder:text-muted focus:border-ink focus:bg-white ${errors[field.key] ? 'border-bad' : 'border-transparent'}`} />
@@ -274,10 +218,10 @@ function AuditForm() {
       </div>
       {/* Botlar uchun tuzoq: odam ko'rmaydi va to'ldirmaydi. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label>Sayt<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
+        <label>Sayt<input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
       </div>
       {errors.detail && <p role="alert" className="mt-3 rounded-xl bg-bad-soft px-3 py-2 text-[13.5px] font-semibold text-bad">{errors.detail}</p>}
-      <button type="submit" disabled={sending} className="mt-5 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98] disabled:opacity-70">
+      <button type="submit" disabled={sending || !ready} className="mt-5 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98] disabled:opacity-70">
         {sending ? <><LoaderCircle size={18} className="animate-spin" />Yuborilmoqda…</> : <>Auditni olish<ArrowRight size={18} /></>}
       </button>
     </form>
@@ -342,48 +286,6 @@ function spread(count: number, offset: number) {
   return new Set(Array.from({ length: count }, (_, i) => Math.floor(((i + offset) * 30) / count) % 30))
 }
 
-// Tarif kartochkasi: ixcham. Hamma tarifda bor narsalar bir marta, bo'lim tagida yoziladi.
-function TierCard({ tier, onCalendar }: { tier: Tier; onCalendar: () => void }) {
-  const best = tier.name === 'Standard'
-  const tags = [...tier.extras.map((e) => (e === TARGET ? 'Target sozlash' : e === PLAN ? 'Kontent-reja' : e)), ...(tier.studio ? ['Bonus: studiya'] : [])]
-  return (
-    <article className={`relative flex flex-col rounded-[22px] p-4 sm:p-5 ${best ? 'bg-ink text-ivory ring-4 ring-gold' : 'bg-white shadow-card'}`}>
-      <div className="flex items-start justify-between gap-3 sm:flex-col sm:gap-2">
-        <div className="min-w-0">
-          <span className={`block text-[12px] font-semibold ${best ? 'text-ivory/70' : 'text-text-2'}`}>{tier.stage}</span>
-          <h3 className="font-display text-[20px] leading-tight font-bold">{tier.name}</h3>
-        </div>
-        <div className="shrink-0 text-right sm:text-left">
-          {best && <span className="mb-1 inline-block rounded-full bg-gold px-2.5 py-1 text-[11px] font-extrabold text-ink sm:absolute sm:top-4 sm:right-4 sm:mb-0">Tavsiya etamiz</span>}
-          <div><span className="display text-[30px]">${tier.price}</span><span className={`text-[13px] font-bold ${best ? 'text-ivory/70' : 'text-text-2'}`}> /oy</span></div>
-        </div>
-      </div>
-      <div className={`mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[14.5px] font-bold ${best ? '' : 'text-ink'}`}>
-        <span>{tier.reels} Reels</span><span className="opacity-40">·</span>
-        <span>{tier.post} post</span><span className="opacity-40">·</span>
-        <span>{tier.stories} stories</span>
-      </div>
-      {tags.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {tags.map((tag) => (
-            <span key={tag} className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${best ? 'bg-gold text-ink' : 'bg-gold-soft'}`}>{tag}</span>
-          ))}
-        </div>
-      )}
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-auto sm:pt-4 lg:grid-cols-1">
-        <button type="button" onClick={onCalendar}
-          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13.5px] font-bold whitespace-nowrap ${best ? 'bg-white/10 text-ivory' : 'bg-ivory'}`}>
-          <CalendarCheck size={15} />Oyni ko‘rish
-        </button>
-        <a href={telegramFor(tier.name)} target="_blank" rel="noreferrer"
-          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[13.5px] font-extrabold active:scale-[0.97] ${best ? 'bg-gold text-ink' : 'bg-ink text-ivory'}`}>
-          Tanlash<ArrowRight size={15} />
-        </a>
-      </div>
-    </article>
-  )
-}
-
 // «Bir oyingiz qanday ko'rinadi»: tanlangan tarifda 30 kunda Reels, post va stories qaysi kunlarga tushadi.
 function MonthCalendar({ name, onChange }: { name: TierName; onChange: (name: TierName) => void }) {
   const tier = TIERS.find((t) => t.name === name) ?? TIERS[0]
@@ -446,7 +348,8 @@ function Tariffs() {
       </SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TIERS.map((t) => <TierCard key={t.name} tier={t} onCalendar={() => showCalendar(t.name)} />)}</div>
       <p className="mt-4 rounded-2xl bg-gold-soft p-4 text-[14px] leading-relaxed font-semibold">
-        Reklama budjeti, alohida suratga olish kunlari, model va lokatsiya paket narxiga kirmaydi — alohida kelishiladi.
+        Reklama budjeti, alohida suratga olish kunlari, model va lokatsiya paket narxiga kirmaydi — alohida kelishiladi.{' '}
+        <a href="/narxlar/" className="font-extrabold text-bronze underline underline-offset-2">Tariflarni solishtirish</a>
       </p>
       <MonthCalendar name={selected} onChange={setSelected} />
     </section>
@@ -477,6 +380,10 @@ function Services() {
         <p className="mt-6 text-[15px] leading-relaxed font-semibold">
           Jamoa: SMM menejer (SMM va target), videograf-mobilograf va dizayner-montajyor.
         </p>
+        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:max-w-[760px]">
+          <a href="/xizmatlar/smm-xizmati/" className="flex min-h-[60px] items-center justify-between gap-3 rounded-2xl bg-white px-5 font-display text-[16px] font-bold shadow-card">SMM xizmati: Instagram’ni yuritish<ArrowRight size={18} className="shrink-0" /></a>
+          <a href="/xizmatlar/target-reklama/" className="flex min-h-[60px] items-center justify-between gap-3 rounded-2xl bg-white px-5 font-display text-[16px] font-bold shadow-card">Target reklama<ArrowRight size={18} className="shrink-0" /></a>
+        </div>
       </div>
     </section>
   )
@@ -668,19 +575,7 @@ export function LandingPage() {
   const { user } = useAuth()
   const [menu, setMenu] = useState(false)
 
-  useEffect(() => {
-    const previous = document.title
-    const theme = document.querySelector('meta[name="theme-color"]')
-    const previousTheme = theme?.getAttribute('content')
-    document.title = 'OBRO AGENCY — SMM agentlik | Tariflar va narxlar'
-    theme?.setAttribute('content', '#FFC21F')
-    document.documentElement.classList.add('landing-open')
-    return () => {
-      document.title = previous
-      if (previousTheme) theme?.setAttribute('content', previousTheme)
-      document.documentElement.classList.remove('landing-open')
-    }
-  }, [])
+  useSiteChrome('/')
 
   const cabinet = user ? (user.is_client ? '/portal' : '/app') : '/login'
 
@@ -724,22 +619,8 @@ export function LandingPage() {
         <Contact />
       </main>
 
-      <footer className="bg-ink text-ivory/70">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-7 text-[13.5px] sm:px-8">
-          <span className="flex items-center gap-2 font-display text-[13px] font-bold text-ivory"><TargetMark size={22} />OBRO AGENCY</span>
-          <span>© {new Date().getFullYear()} OBRO AGENCY</span>
-          <Link to="/jamoa" className="flex min-h-11 items-center hover:text-ivory">Jamoa uchun</Link>
-        </div>
-      </footer>
-
-      {/* Telefonda doim ko'rinadigan aloqa paneli */}
-      <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-line-soft bg-white/95 p-2.5 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
-        <a href={`tel:${PHONE}`} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-gold text-[15px] font-extrabold active:scale-[0.98]"><Phone size={17} />Qo‘ng‘iroq</a>
-        <a href={TELEGRAM} target="_blank" rel="noreferrer" className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-ink text-[15px] font-extrabold text-ivory active:scale-[0.98]"><TelegramIcon size={18} />Telegram</a>
-      </div>
-      <a href={TELEGRAM} target="_blank" rel="noreferrer" aria-label="Telegram’da yozish" className="fixed right-6 bottom-6 z-30 hidden h-14 w-14 place-items-center rounded-full bg-gold text-ink ring-2 ring-ink/15 shadow-[0_14px_32px_-10px_rgb(18_18_16/0.6)] transition-transform duration-200 hover:scale-105 lg:grid">
-        <TelegramIcon size={22} />
-      </a>
+      <SiteFooter />
+      <ContactDock />
     </div>
   )
 }

@@ -1,0 +1,7 @@
+# obroagency.uz
+# Panel sahifalari (login, app, portal …) bu yerda yopilmaydi: ular qidiruvdan
+# "X-Robots-Tag: noindex" sarlavhasi bilan yashirilgan, robotlar uni o'qiy olishi kerak.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://obroagency.uz/sitemap.xml

@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { LandingPage } from './pages/landing/Landing'
+import { ContactPage, NotFoundPage, PricesPage } from './pages/public/OtherPages'
+import { SmmServicePage, TargetServicePage } from './pages/public/ServicePages'
+import { isPanelPath } from './pages/public/site'
 import { AuthProvider } from './shared/auth/AuthProvider'
 import { Spinner } from './shared/ui'
 
@@ -12,17 +16,43 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, retry: 1, refetchOnWindowFocus: false } },
 })
 
-export default function App() {
+// Ommaviy sahifalar build paytida tayyor HTML bo'lib chiqadi (scripts/prerender.mjs), shuning uchun ular
+// lazy emas: serverdagi va brauzerdagi birinchi chizish bir xil bo'lishi kerak.
+export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="*" element={<Suspense fallback={<Spinner />}><PanelRoutes /></Suspense>} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+      <AuthProvider>{children}</AuthProvider>
     </QueryClientProvider>
+  )
+}
+
+// Panel manzillari (login, app, portal…) — panelga; boshqa noma'lum manzil — «Sahifa topilmadi».
+function CatchAll() {
+  const { pathname } = useLocation()
+  if (!isPanelPath(pathname)) return <NotFoundPage />
+  return <Suspense fallback={<Spinner />}><PanelRoutes /></Suspense>
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* caseSensitive: nginx ham katta-kichik harfni farqlaydi (/Narxlar/ — 404), brauzer ham shunday qilsin. */}
+      <Route path="/" element={<LandingPage />} />
+      <Route caseSensitive path="/xizmatlar/smm-xizmati" element={<SmmServicePage />} />
+      <Route caseSensitive path="/xizmatlar/target-reklama" element={<TargetServicePage />} />
+      <Route caseSensitive path="/narxlar" element={<PricesPage />} />
+      <Route caseSensitive path="/aloqa" element={<ContactPage />} />
+      <Route path="*" element={<CatchAll />} />
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <AppProviders>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppProviders>
   )
 }

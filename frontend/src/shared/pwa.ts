@@ -1,6 +1,6 @@
 // Telefonga ilova qilib o'rnatish. Android/Chrome o'z oynasini beradi; iPhone'da faqat «Ulashish → Bosh ekranga
 // qo'shish» orqali bo'ladi, shuning uchun u yerda yo'riqnoma ko'rsatiladi.
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -50,13 +50,15 @@ function currentMode(): InstallMode {
   return isIos() ? 'ios' : 'manual'
 }
 
+function subscribe(onChange: () => void) {
+  window.addEventListener(CHANGE, onChange)
+  return () => window.removeEventListener(CHANGE, onChange)
+}
+
+// Tayyor HTML (prerender) va uni «jonlantirish» paytida — 'manual' (server holatini bilmaydi);
+// oddiy chizishda (panel) darhol haqiqiy holat olinadi, tugma miltillamaydi.
 export function useInstall() {
-  const [mode, setMode] = useState<InstallMode>(currentMode)
-  useEffect(() => {
-    const update = () => setMode(currentMode())
-    window.addEventListener(CHANGE, update)
-    return () => window.removeEventListener(CHANGE, update)
-  }, [])
+  const mode = useSyncExternalStore<InstallMode>(subscribe, currentMode, () => 'manual')
   async function prompt() {
     if (!deferred) return false
     const event = deferred

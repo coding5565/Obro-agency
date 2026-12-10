@@ -208,6 +208,11 @@ systemctl restart obro-panel-api
 systemctl enable --now obro-panel-reminders.timer >/dev/null
 
 log "nginx (port $PUBLIC_PORT, faqat yangi fayl)"
+# Yangi sozlama panel uchun app.html, xatolar uchun 404.html ni talab qiladi (frontend/scripts/prerender.mjs yasaydi).
+# Eski build bilan yozilsa, kabinet ochilmay qoladi — shuning uchun to'xtaymiz.
+for f in index.html app.html 404.html; do
+  [ -f "$ROOT/frontend/$f" ] || { echo "XATO: $ROOT/frontend/$f yo'q. FRONTEND_TARBALL (npm run build natijasi) bilan qayta ishga tushiring." >&2; exit 1; }
+done
 # Let's Encrypt tekshiruvi va sertifikat yangilanishi uchun papka.
 mkdir -p /var/www/letsencrypt
 APP_LOCATIONS="
@@ -215,7 +220,14 @@ APP_LOCATIONS="
     root $ROOT/frontend;
     index index.html;
 
-    location /api/ {
+    # Matnli fayllar siqib yuboriladi (JS, CSS, JSON, SVG, XML). HTML'ni nginx o'zi doim siqadi.
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript text/javascript application/json application/manifest+json image/svg+xml application/xml text/xml text/plain;
+
+    location ^~ /api/ {
         proxy_pass http://127.0.0.1:$API_PORT;
         proxy_set_header Host \$http_host;
         proxy_set_header X-Real-IP \$remote_addr;
@@ -223,21 +235,45 @@ APP_LOCATIONS="
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_read_timeout 300;
     }
-    location /admin/ {
+    location ^~ /admin/ {
         proxy_pass http://127.0.0.1:$API_PORT;
         proxy_set_header Host \$http_host;
         proxy_set_header X-Forwarded-Proto \$scheme;
+        add_header X-Robots-Tag \"noindex, nofollow\" always;
     }
-    location /static/ { alias $ROOT/static/; expires 7d; }
+    location ^~ /static/ { alias $ROOT/static/; expires 7d; }
     # Yopiq fayllar: faqat panel ruxsat bergandan keyin (X-Accel-Redirect), to'g'ridan-to'g'ri ochilmaydi.
-    location /protected-media/ { internal; alias $ROOT/media/; }
-    location /assets/ { expires 30d; add_header Cache-Control \"public, immutable\"; try_files \$uri =404; }
+    location ^~ /protected-media/ { internal; alias $ROOT/media/; }
+    location ^~ /assets/ { expires 30d; add_header Cache-Control \"public, immutable\"; try_files \$uri =404; }
     # Telefon ilovasi: manifest o'z turi bilan, service worker esa keshsiz (yangilanish darhol yetib borsin).
     location = /manifest.webmanifest { types { } default_type application/manifest+json; add_header Cache-Control \"no-cache\"; }
     location = /sw.js { add_header Cache-Control \"no-cache\"; }
+    # /index.html, /narxlar/index.html → toza manzil (/, /narxlar/). \$request_uri — brauzer so'ragan asl manzil,
+    # shuning uchun nginx'ning ichki index.html o'tishi bu qoidaga tushmaydi (aylanib qolmaydi).
+    if (\$request_uri ~ \"^(?<idx_dir>[^?]*/)index\\.html(?:\\?.*)?\$\") { return 301 \$idx_dir; }
+    # «Xizmatlar» alohida sahifa emas: bosh sahifadagi bo'limga.
+    location = /xizmatlar { return 301 /#xizmatlar; }
+    location = /xizmatlar/ { return 301 /#xizmatlar; }
+    # Ommaviy sahifalar build paytida tayyor HTML bo'lib chiqadi (frontend/scripts/prerender.mjs):
+    # / → index.html, /narxlar/ → narxlar/index.html va h.k. Papka manzili «/» siz so'ralsa, nginx 301 bilan «/» qo'shadi.
+    location = / { add_header Cache-Control \"no-cache\"; try_files /index.html =404; }
     location = /index.html { add_header Cache-Control \"no-cache\"; }
-    location / { try_files \$uri /index.html; }"
-ACME="location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }"
+    # Panel (kabinet) manzillari: bo'sh qobiq app.html, qidiruvdan yashirilgan (robots.txt'da yopilmaydi — aks holda
+    # bu sarlavha o'qilmaydi). Ro'yxat frontend/src/pages/public/site.ts dagi PANEL_PREFIXES bilan bir xil bo'lsin.
+    location ~ ^/(login|jamoa|invite|kirish|ilova|app|portal)(/|\$) {
+        add_header X-Robots-Tag \"noindex, nofollow\" always;
+        add_header Cache-Control \"no-cache\";
+        try_files /app.html =404;
+    }
+    location = /app.html { internal; }
+    # Mavjud bo'lmagan manzil — haqiqiy 404 holati va «Sahifa topilmadi» sahifasi (avval bosh sahifa 200 bilan qaytardi).
+    error_page 404 /404.html;
+    error_page 403 =404 /404.html;
+    location = /404.html { internal; add_header X-Robots-Tag \"noindex\" always; add_header Cache-Control \"no-cache\"; }
+    # HTML keshlanmaydi: har deploy'da eski /assets/ fayllari o'chadi, eski HTML ularni so'ramasligi kerak.
+    location ~ \\.html\$ { add_header Cache-Control \"no-cache\"; }
+    location / { }"
+ACME="location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; }"
 CERT_DIR="/etc/letsencrypt/live/${CERT_DOMAIN:-none}"
 if [ -n "${CERT_DOMAIN:-}" ] && [ -f "$CERT_DIR/fullchain.pem" ]; then
   # Sertifikat bor: hamma http so'rov (IP orqali ham) https://domenga yo'naltiriladi.
@@ -249,10 +285,21 @@ server {
     $ACME
     location / { return 301 https://$CERT_DOMAIN\$request_uri; }
 }
+# www.domen — asosiy domenga 301 (bitta manzil: qidiruvda nusxa bo'lmaydi). Sertifikat www'ni ham qamraydi.
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name $CERT_DOMAIN www.$CERT_DOMAIN;
+    server_name www.$CERT_DOMAIN;
+    ssl_certificate $CERT_DIR/fullchain.pem;
+    ssl_certificate_key $CERT_DIR/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:obro_ssl:10m;
+    return 301 https://$CERT_DOMAIN\$request_uri;
+}
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name $CERT_DOMAIN;
     ssl_certificate $CERT_DIR/fullchain.pem;
     ssl_certificate_key $CERT_DIR/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;

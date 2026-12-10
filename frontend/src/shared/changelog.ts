@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.19',
+    date: '2026-12-10',
+    title: 'Sayt Google va Yandex uchun: yangi sahifalar',
+    changes: [
+      { area: 'obroagency.uz', items: ['Yangi sahifalar: «SMM xizmati», «Target reklama», «Narxlar» (tariflarni solishtirish jadvali bilan) va «Aloqa» (bepul audit formasi bilan)', 'Har bir sahifa endi tayyor HTML bo‘lib ochiladi: Google va Yandex matnni JavaScript’siz ko‘radi, har birining o‘z sarlavhasi va tavsifi bor', 'Telegram yoki Instagram’da sayt havolasi tashlansa, yangi ulashish rasmi chiqadi', 'Mavjud bo‘lmagan manzilda «Sahifa topilmadi» sahifasi chiqadi', 'Saytning pastki qismida sahifalar, telefon va manzil'] },
+      { area: 'Texnik', items: ['www.obroagency.uz endi obroagency.uz ga yo‘naltiriladi', 'robots.txt va sitemap.xml qo‘shildi; kabinet sahifalari qidiruvdan yashirildi', 'JS va CSS fayllari siqilib yuboriladi: sayt telefonda tezroq ochiladi'] },
+    ],
+  },
+  {
     version: '1.18',
     date: '2026-12-06',
     title: 'Bepul audit formasi va sotuv voronkasi',
