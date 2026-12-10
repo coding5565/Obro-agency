@@ -16,6 +16,7 @@ const NAV: [string, string][] = [
   ['/xizmatlar/smm-xizmati/', 'SMM xizmati'],
   ['/xizmatlar/target-reklama/', 'Target reklama'],
   ['/narxlar/', 'Narxlar'],
+  ['/blog/', 'Blog'],
   ['/aloqa/', 'Aloqa'],
 ]
 
@@ -65,8 +66,7 @@ export function PublicLayout({ path, children }: { path: string; children: React
 
 // Sahifa boshi: non yo'li (breadcrumb), sarlavha va qisqa izoh.
 export function PageHero({ path, kicker, title, lead, children }: { path: string; kicker: string; title: ReactNode; lead: string; children?: ReactNode }) {
-  const crumb = pageMeta(path).crumb
-  const parent = path.startsWith('/xizmatlar/') ? 'Xizmatlar' : null
+  const { crumb, parent } = pageMeta(path)
   return (
     <section className="relative isolate overflow-hidden bg-gold text-ink">
       <TargetMark size={420} color="#121210" className="pointer-events-none absolute -top-24 -right-44 -z-10 opacity-[0.07] sm:-right-24" />
@@ -74,7 +74,7 @@ export function PageHero({ path, kicker, title, lead, children }: { path: string
         <nav aria-label="Siz shu yerdasiz" className="mb-5">
           <ol className="flex flex-wrap items-center gap-1 text-[13px] font-bold text-ink/70">
             <li><a href="/" className="underline-offset-2 hover:underline">Bosh sahifa</a></li>
-            {parent && <li className="flex items-center gap-1"><ChevronRight size={14} aria-hidden /><a href="/#xizmatlar" className="underline-offset-2 hover:underline">{parent}</a></li>}
+            {parent && <li className="flex items-center gap-1"><ChevronRight size={14} aria-hidden /><a href={parent[1]} className="underline-offset-2 hover:underline">{parent[0]}</a></li>}
             {crumb && <li className="flex items-center gap-1 text-ink" aria-current="page"><ChevronRight size={14} aria-hidden />{crumb}</li>}
           </ol>
         </nav>

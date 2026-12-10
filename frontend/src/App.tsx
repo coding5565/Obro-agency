@@ -3,7 +3,11 @@ import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { LandingPage } from './pages/landing/Landing'
+import { AboutPage } from './pages/public/AboutPage'
+import { BlogIndexPage, BlogPostPage } from './pages/public/BlogPages'
 import { ContactPage, NotFoundPage, PricesPage } from './pages/public/OtherPages'
+import { ResearchPage } from './pages/public/ResearchPage'
+import { RuPage } from './pages/public/RuPage'
 import { SmmServicePage, TargetServicePage } from './pages/public/ServicePages'
 import { isPanelPath } from './pages/public/site'
 import { AuthProvider } from './shared/auth/AuthProvider'
@@ -42,6 +46,11 @@ export function AppRoutes() {
       <Route caseSensitive path="/xizmatlar/target-reklama" element={<TargetServicePage />} />
       <Route caseSensitive path="/narxlar" element={<PricesPage />} />
       <Route caseSensitive path="/aloqa" element={<ContactPage />} />
+      <Route caseSensitive path="/blog" element={<BlogIndexPage />} />
+      <Route caseSensitive path="/blog/:slug" element={<BlogPostPage />} />
+      <Route caseSensitive path="/tadqiqot/fargona-instagram-2026" element={<ResearchPage />} />
+      <Route caseSensitive path="/ru" element={<RuPage />} />
+      <Route caseSensitive path="/biz-haqimizda" element={<AboutPage />} />
       <Route path="*" element={<CatchAll />} />
     </Routes>
   )

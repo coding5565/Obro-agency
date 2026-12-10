@@ -1,4 +1,7 @@
-// Ommaviy sahifalar (landing, xizmatlar, narxlar, aloqa) uchun umumiy ma'lumotlar.
+import { POSTS } from './blogPosts'
+import { RESEARCH_PATH } from './research'
+
+// Ommaviy sahifalar (landing, xizmatlar, narxlar, aloqa, blog, tadqiqot, ruscha) uchun umumiy ma'lumotlar.
 // Narx va xizmatlar tijoriy taklifdan. Tasdiqlanmagan raqam (mijozlar soni, sharh, natija) yozilmaydi.
 
 export const SITE = 'https://obroagency.uz'
@@ -8,6 +11,7 @@ export const MAP = 'https://www.google.com/maps/search/?api=1&query=C-space+cowo
 export const PHONE = '+998936444039'
 export const PHONE_TEXT = '+998 93 644 40 39'
 export const PLACE = 'C-space coworking, Farg‘ona'
+export const ABOUT_PATH = '/biz-haqimizda/'
 
 export function telegramFor(plan: string) {
   return `${TELEGRAM}?text=${encodeURIComponent(`Assalomu alaykum! ${plan} tarifi haqida bilmoqchi edim.`)}`
@@ -17,8 +21,12 @@ export const FOOTER_LINKS: [string, string][] = [
   ['/xizmatlar/smm-xizmati/', 'SMM xizmati'],
   ['/xizmatlar/target-reklama/', 'Target reklama'],
   ['/narxlar/', 'Narxlar'],
+  ['/blog/', 'Blog'],
+  ['/tadqiqot/fargona-instagram-2026/', 'Tadqiqot'],
+  ['/biz-haqimizda/', 'Biz haqimizda'],
   ['/aloqa/', 'Aloqa'],
   ['/#audit', 'Bepul audit'],
+  ['/ru/', 'На русском'],
 ]
 
 export type TierName = 'Lite' | 'Basic' | 'Standard' | 'Premium'
@@ -82,30 +90,44 @@ export function isPanelPath(pathname: string) {
 
 // Har bir ommaviy sahifaning manzili va qidiruv uchun sarlavhasi. Build paytida shu ro'yxatdan tayyor HTML,
 // <title>, description, canonical va sitemap.xml yasaladi (scripts/prerender.mjs).
-export interface PageMeta { path: string; title: string; description: string; crumb?: string }
+export interface PageMeta {
+  path: string
+  title: string
+  description: string
+  crumb?: string // non yo'lidagi oxirgi bo'g'in
+  parent?: [string, string] // [nomi, manzili] — non yo'lidagi oraliq bo'g'in
+  lang?: 'uz' | 'ru'
+  alternates?: { uz: string; ru: string } // hreflang: shu sahifaning boshqa tildagi nusxasi
+  article?: { published: string; updated: string } // blog maqolasi
+}
 
-export const PAGES: PageMeta[] = [
+const HOME_ALTERNATES = { uz: '/', ru: '/ru/' }
+
+const BASE_PAGES: PageMeta[] = [
   {
     path: '/',
     title: 'SMM agentlik Farg‘ona — Instagram yuritish va target reklama | OBRO AGENCY',
-    description: 'OBRO AGENCY — Farg‘onadagi SMM agentlik: Instagram uchun Reels, post va stories, target reklama va oylik tahlil. Har tarifda shaxsiy kabinet. Sahifangizni bepul audit qilamiz.',
+    description: 'OBRO AGENCY — Farg‘onadagi SMM agentlik: Instagram uchun Reels, post va stories, target reklama va oylik tahlil. Tariflar oyiga $500 dan, har birida shaxsiy kabinet. Bepul audit.',
+    alternates: HOME_ALTERNATES,
   },
   {
     path: '/xizmatlar/smm-xizmati/',
     title: 'SMM xizmati Farg‘onada — Instagram sahifasini yuritish | OBRO AGENCY',
     description: 'Instagram sahifangizni to‘liq yuritamiz: oylik kontent-reja, Reels, post va stories, syomka, dizayn va matn. Har bir materialni kabinetda ko‘rib tasdiqlaysiz. Farg‘ona.',
     crumb: 'SMM xizmati',
+    parent: ['Xizmatlar', '/#xizmatlar'],
   },
   {
     path: '/xizmatlar/target-reklama/',
     title: 'Target reklama Farg‘onada — Instagram va Facebook reklamasi | OBRO AGENCY',
     description: 'Instagram va Facebook’da target reklamani sozlaymiz, kreativlarni sinab, murojaatlar va xarajatlarni kuzatamiz. Natija kabinetda ko‘rinadi. Reklama budjetini o‘zingiz belgilaysiz.',
     crumb: 'Target reklama',
+    parent: ['Xizmatlar', '/#xizmatlar'],
   },
   {
     path: '/narxlar/',
     title: 'SMM narxlari Farg‘onada — tariflar va paketlar | OBRO AGENCY',
-    description: 'SMM xizmati tariflari: Lite, Basic, Standard va Premium. Har birida nechta Reels, post va stories borligi, narxga nima kirishi va nima kirmasligi.',
+    description: 'SMM xizmati tariflari oyiga $500 dan $1500 gacha: Lite, Basic, Standard va Premium. Har birida nechta Reels, post va stories borligi, narxga nima kiradi va nima kirmaydi.',
     crumb: 'Narxlar',
   },
   {
@@ -114,6 +136,44 @@ export const PAGES: PageMeta[] = [
     description: 'OBRO AGENCY bilan bog‘lanish: telefon +998 93 644 40 39, Telegram @im_ibrokhimov, Instagram @obroagency. Farg‘ona, C-space coworking. Bepul audit uchun so‘rov qoldiring.',
     crumb: 'Aloqa',
   },
+  {
+    path: '/blog/',
+    title: 'Blog: Instagram, SMM va target reklama bo‘yicha maqolalar | OBRO AGENCY',
+    description: 'Biznes egalari uchun oddiy tilda: Instagram profilini tekshirish, bio yozish, kontent-reja, faollikni hisoblash va target reklama. Farg‘onadagi SMM agentlik tajribasi asosida.',
+    crumb: 'Blog',
+  },
+  {
+    path: RESEARCH_PATH,
+    title: 'Farg‘ona bizneslari Instagram’da: 53 ta sahifa tahlili (2026) | OBRO AGENCY',
+    description: 'Farg‘onadagi 57 ta klinika, o‘quv markazi va restoranning Instagram sahifasini tekshirdik: 609 ta postning 82 foizi Reels, faqat 19 foizida chaqiriq bor. Usul va cheklovlari bilan.',
+    crumb: 'Tadqiqot',
+    article: { published: '2026-12-11', updated: '2026-12-11' },
+  },
+  {
+    path: ABOUT_PATH,
+    title: 'Biz haqimizda — OBRO AGENCY, Farg‘onadagi SMM agentlik',
+    description: 'OBRO AGENCY jamoasi: SMM menejer, videograf-mobilograf va dizayner-montajyor. Qanday ishlaymiz, qoidalarimiz va blog hamda tadqiqot qanday tayyorlanishi.',
+    crumb: 'Biz haqimizda',
+  },
+  {
+    path: '/ru/',
+    title: 'SMM-агентство в Фергане — ведение Instagram и таргетированная реклама | OBRO AGENCY',
+    description: 'OBRO AGENCY — SMM-агентство в Фергане: Reels, посты и сторис для Instagram, таргетированная реклама и ежемесячный отчёт. Личный кабинет в каждом тарифе. Бесплатный аудит профиля.',
+    lang: 'ru',
+    alternates: HOME_ALTERNATES,
+  },
+]
+
+export const PAGES: PageMeta[] = [
+  ...BASE_PAGES,
+  ...POSTS.map((post): PageMeta => ({
+    path: `/blog/${post.slug}/`,
+    title: post.title,
+    description: post.description,
+    crumb: post.h1.length > 48 ? `${post.h1.slice(0, 46)}…` : post.h1,
+    parent: ['Blog', '/blog/'],
+    article: { published: post.published, updated: post.updated },
+  })),
 ]
 
 export const NOT_FOUND_META: PageMeta = {

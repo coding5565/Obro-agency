@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AUDIENCE_GROUPS, FAQ_ITEMS, NOT_INCLUDED, STEP_TEXTS, TEAM, TIERS } from './site'
 import { SectionTitle } from './bits'
 import { ClosingCta, CtaLink, FaqList, PageHero, PublicLayout } from './PublicLayout'
+import { RelatedPosts } from './RelatedPosts'
 
 // Xizmat sahifalari. Matnlar faqat tijoriy taklif va landingdagi ma'lumotlardan: yangi va'da yoki raqam qo'shilmaydi.
 
@@ -136,6 +137,7 @@ export function SmmServicePage() {
         </div>
       </section>
 
+      <RelatedPosts hub="smm" />
       <ClosingCta />
     </PublicLayout>
   )
@@ -187,6 +189,7 @@ export function TargetServicePage() {
         </div>
       </section>
 
+      <RelatedPosts hub="target" />
       <ClosingCta />
     </PublicLayout>
   )

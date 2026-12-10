@@ -6,7 +6,7 @@
 //   app.html — panel uchun bo'sh qobiq (nginx /login, /app, /portal … ga beradi, qidiruvdan yashirilgan);
 //   404.html — «Sahifa topilmadi» (nginx 404 holati bilan beradi);
 //   sitemap.xml — ommaviy sahifalar ro'yxati.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -20,6 +20,23 @@ const template = readFileSync(join(dist, 'index.html'), 'utf8')
 if (!template.includes('<div id="root"></div>')) throw new Error('dist/index.html ichida bo‘sh <div id="root"></div> topilmadi')
 
 const OG_IMAGE = `${SITE}/og-image.png`
+const ASSETS = readdirSync(join(dist, 'assets'))
+
+function chunk(prefix) {
+  const file = ASSETS.find((name) => name.startsWith(prefix) && name.endsWith('.js'))
+  if (!file) throw new Error(`JS bo'lagi topilmadi: ${prefix}*.js`)
+  return file
+}
+
+// Birinchi ekrandagi matn shriftlari: sarlavha (Unbounded 700) va asosiy matn (Manrope 600) oldindan yuklanadi.
+function fontPreloads(lang) {
+  const subset = lang === 'ru' ? 'cyrillic' : 'latin'
+  return [`unbounded-${subset}-700-normal-`, `manrope-${subset}-600-normal-`].map((prefix) => {
+    const file = ASSETS.find((name) => name.startsWith(prefix) && name.endsWith('.woff2'))
+    if (!file) throw new Error(`Shrift fayli topilmadi: ${prefix}*.woff2`)
+    return `<link rel="preload" href="/assets/${file}" as="font" type="font/woff2" crossorigin />`
+  })
+}
 const ORG_ID = `${SITE}/#organization`
 
 // Shablonni almashtirish: topilmasa build to'xtaydi (aks holda canonical/noindex jimgina tushib qolardi).
@@ -40,8 +57,27 @@ function setMeta(html, attr, key, value) {
   return html.replace(re, () => tag)
 }
 
+function breadcrumbs(page) {
+  const items = [{ name: 'Bosh sahifa', item: `${SITE}/` }]
+  // Oraliq bo'g'in faqat haqiqiy sahifa bo'lsa (masalan, Blog). '/#xizmatlar' kabi bo'lim — sahifa emas.
+  if (page.parent && !page.parent[1].startsWith('/#')) items.push({ name: page.parent[0], item: SITE + page.parent[1] })
+  items.push({ name: page.crumb, item: SITE + page.path })
+  return { '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, ...it })) }
+}
+
 function structuredData(page) {
   const url = SITE + page.path
+  if (page.path === '/ru/') {
+    return jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      url,
+      name: page.title,
+      inLanguage: 'ru',
+      about: { '@id': ORG_ID },
+      isPartOf: { '@id': `${SITE}/#website` },
+    })
+  }
   if (page.path === '/') {
     return jsonLd({
       '@context': 'https://schema.org',
@@ -59,17 +95,27 @@ function structuredData(page) {
           areaServed: 'Farg‘ona',
           sameAs: ['https://www.instagram.com/obroagency/'],
         },
-        { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'OBRO AGENCY', inLanguage: 'uz', publisher: { '@id': ORG_ID } },
+        { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'OBRO AGENCY', alternateName: ['OBRO', 'Obro Agency'], inLanguage: 'uz', publisher: { '@id': ORG_ID } },
       ],
     })
   }
-  const graph = [{
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Bosh sahifa', item: `${SITE}/` },
-      { '@type': 'ListItem', position: 2, name: page.crumb, item: url },
-    ],
-  }]
+  const graph = [breadcrumbs(page)]
+  if (page.article) {
+    graph.push({
+      '@type': page.parent?.[1] === '/blog/' ? 'BlogPosting' : 'Article',
+      headline: page.title.replace(/ \| OBRO AGENCY$/, ''),
+      description: page.description,
+      // Sana + vaqt mintaqasi (Google tavsiyasi): Toshkent vaqti.
+      datePublished: `${page.article.published}T09:00:00+05:00`,
+      dateModified: `${page.article.updated}T09:00:00+05:00`,
+      inLanguage: 'uz',
+      image: OG_IMAGE,
+      // Muallif — jamoa (alohida tugun); nashriyotchi — brend (bosh sahifadagi Organization @id).
+      author: { '@type': 'Organization', name: 'OBRO AGENCY jamoasi', url: `${SITE}/biz-haqimizda/` },
+      publisher: { '@type': 'Organization', '@id': ORG_ID, name: 'OBRO AGENCY', logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
+      mainEntityOfPage: url,
+    })
+  }
   if (page.path.startsWith('/xizmatlar/')) {
     graph.push({ '@type': 'Service', name: page.crumb, url, provider: { '@type': 'Organization', '@id': ORG_ID, name: 'OBRO AGENCY' }, areaServed: 'Farg‘ona' })
   }
@@ -78,26 +124,39 @@ function structuredData(page) {
 
 function buildHead(html, page, { indexable }) {
   const url = SITE + page.path
-  let out = must(html, '<html lang="uz">', '<html lang="uz" class="landing-open">')
+  const lang = page.lang ?? 'uz'
+  let out = must(html, '<html lang="uz">', `<html lang="${lang}" class="landing-open">`)
   out = must(out, /<title>[^<]*<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
   out = setMeta(out, 'name', 'theme-color', '#FFC21F')
   out = setMeta(out, 'name', 'description', page.description)
   out = setMeta(out, 'property', 'og:title', page.title)
   out = setMeta(out, 'property', 'og:description', page.description)
   out = setMeta(out, 'property', 'og:image', OG_IMAGE)
+  out = setMeta(out, 'property', 'og:type', page.article ? 'article' : 'website')
   const extra = indexable
     ? [
         `<link rel="canonical" href="${url}" />`,
         `<meta property="og:url" content="${url}" />`,
         '<meta property="og:site_name" content="OBRO AGENCY" />',
-        '<meta property="og:locale" content="uz_UZ" />',
+        `<meta property="og:locale" content="${lang === 'ru' ? 'ru_RU' : 'uz_UZ'}" />`,
+        ...(page.alternates
+          ? [
+              `<link rel="alternate" hreflang="uz" href="${SITE}${page.alternates.uz}" />`,
+              `<link rel="alternate" hreflang="ru" href="${SITE}${page.alternates.ru}" />`,
+              `<link rel="alternate" hreflang="x-default" href="${SITE}${page.alternates.uz}" />`,
+            ]
+          : []),
+        ...(page.article ? [`<meta property="article:published_time" content="${page.article.published}" />`, `<meta property="article:modified_time" content="${page.article.updated}" />`] : []),
+        ...fontPreloads(lang),
+        // Maqola sahifasi: matn bo'lagini HTML bilan birga yuklay boshlaymiz (main.tsx uni hydrate'dan oldin kutadi).
+        ...(page.parent?.[1] === '/blog/' ? [`<link rel="modulepreload" crossorigin href="/assets/${chunk('blogContent-')}" />`] : []),
         '<meta property="og:image:width" content="1200" />',
         '<meta property="og:image:height" content="630" />',
         '<meta property="og:image:alt" content="OBRO AGENCY — SMM agentlik, Farg‘ona" />',
         '<meta name="twitter:card" content="summary_large_image" />',
         structuredData(page),
       ]
-    : ['<meta name="robots" content="noindex" />']
+    : ['<meta name="robots" content="noindex" />', ...fontPreloads(lang)]
   return must(out, '\n  </head>', `\n    ${extra.join('\n    ')}\n  </head>`)
 }
 
@@ -122,7 +181,8 @@ for (const { page, indexable } of all) {
 }
 
 // 3) sitemap.xml: faqat qidiruvda ko'rinishi kerak bo'lgan sahifalar.
-const urls = PAGES.map((page) => `  <url><loc>${SITE}${page.path}</loc></url>`).join('\n')
+// lastmod faqat aniq ma'lum bo'lgan joyda (maqola yangilangan sana); boshqa sahifalarda qo'yilmaydi.
+const urls = PAGES.map((page) => `  <url><loc>${SITE}${page.path}</loc>${page.article ? `<lastmod>${page.article.updated}</lastmod>` : ''}</url>`).join('\n')
 writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
 console.log(`prerender: sitemap.xml (${PAGES.length} ta manzil)`)
 

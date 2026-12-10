@@ -16,7 +16,7 @@ import './landing.css'
 // Narx va xizmatlar tijoriy taklifdan (public/site.ts). Mijozlar soni yoki sharh kabi tasdiqlanmagan raqam yozilmaydi.
 
 // Uchinchi qiymat: kompyuterdagi yuqori menyuda ham ko'rinadimi (joy tor, telefon menyusida hammasi bor).
-const NAV: [string, string, boolean][] = [['#audit', 'Bepul audit', true], ['#tariflar', 'Tariflar', true], ['#xizmatlar', 'Nima qilamiz', true], ['#ishlar', 'Ishlarimiz', true], ['#kabinet', 'Kabinet', true], ['#savollar', 'Savollar', true], ['#aloqa', 'Aloqa', false]]
+const NAV: [string, string, boolean][] = [['#audit', 'Bepul audit', true], ['#tariflar', 'Tariflar', true], ['#xizmatlar', 'Nima qilamiz', true], ['#ishlar', 'Ishlarimiz', true], ['#kabinet', 'Kabinet', true], ['#savollar', 'Savollar', true], ['#aloqa', 'Aloqa', false], ['/blog/', 'Blog', false], ['/ru/', 'На русском', false]]
 
 const STEP_ICONS = [<Target key="1" size={22} />, <Clapperboard key="2" size={22} />, <Sparkles key="3" size={22} />, <BarChart3 key="4" size={22} />]
 const STEPS: [string, string, ReactNode][] = STEP_TEXTS.map(([title, text], i) => [title, text, STEP_ICONS[i]])
@@ -250,6 +250,7 @@ function FreeAudit() {
               <li key={text} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-gold-soft px-3.5 text-[14.5px] font-bold">{icon}{text}</li>
             ))}
           </ul>
+          <p className="mt-4 text-[14.5px] leading-relaxed text-text-2">Farg‘onadagi 53 ta biznes sahifasini tahlil qildik: <a href="/tadqiqot/fargona-instagram-2026/" className="font-bold text-bronze underline underline-offset-2">tadqiqot natijalari</a>.</p>
         </div>
         <AuditForm />
       </div>
@@ -429,7 +430,7 @@ function Cases() {
   return (
     <section id="ishlar" className="bg-gold-soft py-12 lg:py-20">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <SectionTitle kicker="Ishlarimiz">Natijalar — so‘z bilan emas, <span className="mark">raqam bilan</span></SectionTitle>
+        <SectionTitle kicker="Ishlarimiz" sub="Natijani faqat o‘lchangan raqam bilan ko‘rsatamiz.">Kim bilan <span className="mark">ishlayapmiz</span></SectionTitle>
         <div className="grid gap-3 md:grid-cols-2">
           {CASES.map((item) => <CaseCard key={item.name} item={item} />)}
           <a href="#audit" className="group relative isolate flex min-h-[180px] flex-col justify-between overflow-hidden rounded-[22px] bg-gold p-5 sm:p-6">

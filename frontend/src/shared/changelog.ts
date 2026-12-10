@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.20',
+    date: '2026-12-11',
+    title: 'Sayt: blog, tadqiqot, ruscha sahifa',
+    changes: [
+      { area: 'obroagency.uz', items: ['Blog: Instagram profilini tekshirish, bio yozish, kontent-reja, faollikni hisoblash va target reklama haqida 5 ta maqola', 'Tadqiqot: «Farg‘ona bizneslari Instagram’da» — 53 ta sahifa tahlili, biznes nomlarisiz', 'Ruscha sahifa (/ru/) va «Biz haqimizda» sahifasi', 'Narxlar sahifasida «Narx nimaga bog‘liq» bo‘limi; xizmat sahifalarida «Foydali maqolalar»'] },
+      { area: 'Texnik', items: ['Sayt tezroq ochiladi: shriftlar qisqartirildi (CSS 3 barobar kichik), birinchi ekran shriftlari oldindan yuklanadi', 'Maqolalar matni faqat blog sahifasida yuklanadi', 'Google va Yandex uchun: maqola sanalari, muallif, ruscha sahifa bilan til bog‘lanishi (hreflang)'] },
+    ],
+  },
+  {
     version: '1.19',
     date: '2026-12-10',
     title: 'Sayt Google va Yandex uchun: yangi sahifalar',

@@ -3,5 +3,7 @@
 # "X-Robots-Tag: noindex" sarlavhasi bilan yashirilgan, robotlar uni o'qiy olishi kerak.
 User-agent: *
 Disallow: /api/
+# Yandex: reklama/ijtimoiy tarmoq kuzatuv parametrlari sahifa nusxasi hisoblanmasin (utm_* ni Yandex o'zi tashlaydi).
+Clean-param: fbclid&igsh&igshid&yclid
 
 Sitemap: https://obroagency.uz/sitemap.xml

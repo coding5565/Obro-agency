@@ -72,6 +72,12 @@ export function PricesPage() {
       </section>
 
       <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
+        <SectionTitle kicker="Narx nimaga bog‘liq">Narxni nima <span className="serif text-[1.12em]">belgilaydi</span></SectionTitle>
+        <ul className="mb-14 grid gap-3 md:grid-cols-3">
+          <li className="rounded-[22px] bg-white p-5 shadow-card"><b className="block font-display text-[17px]">Kontent hajmi</b><span className="mt-1 block text-[15px] leading-relaxed text-text-2">Oyiga nechta Reels, post va stories chiqishi: Lite’da {TIERS[0].reels} ta Reels, Premium’da {TIERS[TIERS.length - 1].reels} ta.</span></li>
+          <li className="rounded-[22px] bg-white p-5 shadow-card"><b className="block font-display text-[17px]">Qo‘shimcha ishlar</b><span className="mt-1 block text-[15px] leading-relaxed text-text-2">Profilni optimallashtirish (Standard), profil va brend tahlili (Premium), studiya bonusi (Standard va Premium).</span></li>
+          <li className="rounded-[22px] bg-white p-5 shadow-card"><b className="block font-display text-[17px]">Alohida xarajatlar</b><span className="mt-1 block text-[15px] leading-relaxed text-text-2">Reklama budjeti to‘g‘ridan-to‘g‘ri Meta’ga to‘lanadi va narxga kirmaydi. Alohida syomka kuni, model va lokatsiya — kelishuv bo‘yicha.</span></li>
+        </ul>
         <SectionTitle kicker="Qaysi biri sizga mos">Tarif <span className="serif text-[1.12em]">kimlar</span> uchun</SectionTitle>
         <ul className="grid gap-3 md:grid-cols-2">
           {TIERS.map((t) => (
