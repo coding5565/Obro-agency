@@ -154,13 +154,13 @@ const BASE_PAGES: PageMeta[] = [
   {
     path: '/workshop/',
     title: 'Bepul workshop: Instagram orqali mijoz topish — 19-dekabr, Farg‘ona | OBRO AGENCY',
-    description: 'Tadbirkorlar uchun bepul workshop: 19-dekabr, soat 14:00, C-Space, Farg‘ona. 4 ta xato, ikki biznes sahifasining jonli tahlili va ertadan ishlaydigan tizim. Joylar soni cheklangan.',
+    description: 'Tadbirkorlar uchun bepul workshop: 19-dekabr, soat 14:00, C-Space Academy, Farg‘ona. 4 ta xato, ikki biznes sahifasining jonli tahlili va ertadan ishlaydigan tizim. Joylar soni cheklangan.',
     image: '/og-workshop.png',
     event: {
       name: 'Instagram orqali mijoz topish — bepul workshop',
       start: '2026-12-19T14:00:00+05:00',
       end: '2026-12-19T15:15:00+05:00',
-      place: 'C-Space, Farg‘ona',
+      place: 'C-Space Academy, Farg‘ona',
       performer: 'Mirzohid Vahobov',
       description: 'Tadbirkorlar uchun bepul workshop: mijozni yo‘qotadigan 4 ta xato, ikki biznesning Instagram sahifasini jonli tahlil, profil, kontent va reklama tizimi.',
     },

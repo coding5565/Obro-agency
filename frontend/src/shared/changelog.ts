@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.22',
+    date: '2026-12-12',
+    title: 'Workshop formasi: tuzatishlar',
+    changes: [
+      { area: 'obroagency.uz', items: ['Telefonda pastdagi doimiy tugma endi formaning «Ro‘yxatdan o‘tish» tugmasini yopib qo‘ymaydi', 'Telefon raqami to‘liq bo‘lmasa (raqam kam yoki ortiqcha) forma qabul qilmaydi va xato maydonga o‘tadi', 'Joy nomi to‘liq: C-Space Academy, Farg‘ona'] },
+      { area: 'Mijozlar', items: ['Raqam CRM’da boshqacha yozilgan bo‘lsa ham (masalan «91 234 56 78») topiladi: yangi kartochka ochilmaydi, eskisiga izoh qo‘shiladi', 'Ro‘yxat juda ko‘payib ketsa ham saqlanadi — soatiga 120 tadan oshsa faqat xabar yuborilmaydi'] },
+    ],
+  },
+  {
     version: '1.21',
     date: '2026-12-12',
     title: 'Workshop sahifasi va ro‘yxat',

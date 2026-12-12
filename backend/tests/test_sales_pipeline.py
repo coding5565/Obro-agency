@@ -200,3 +200,33 @@ class TestWorkshopForm:
         bot = APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "website": "spam"}, format="json")
         assert bot.status_code == 201
         assert not Client.objects.exists()
+
+    def test_incomplete_uzbek_number_is_rejected(self, db):
+        for typo in ["+998 90 123 45 6", "+998 90 123 45 678", "90 123 45 6"]:
+            res = APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "phone": typo}, format="json")
+            assert res.status_code == 400 and "phone" in res.data, typo
+        assert not Client.objects.exists()
+        assert APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "phone": "998901234567"}, format="json").status_code == 201
+
+    def test_hand_typed_crm_phone_is_matched(self, rahbar):
+        old = Client.objects.create(name="Faol mijoz", status="active", stage="won", source="Tavsiya")
+        old.contacts.create(full_name="Sardor", phone="91-234-56 78", is_primary=True)
+        assert APIClient().post(WORKSHOP_URL, WORKSHOP_FORM, format="json").status_code == 201
+        old.refresh_from_db()
+        assert Client.objects.count() == 1
+        assert "Workshop" in old.notes
+        assert Notification.objects.get(user=rahbar, kind="client.lead").title.endswith("(CRM’da bor)")
+
+    def test_over_hourly_cap_still_saves_without_notifying(self, rahbar, monkeypatch):
+        from apps.clients import services
+        monkeypatch.setattr(services, "WORKSHOP_HOURLY_CAP", 1)
+        APIClient().post(WORKSHOP_URL, WORKSHOP_FORM, format="json")
+        res = APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "phone": "90 765 43 21"}, format="json")
+        assert res.status_code == 201
+        assert Client.objects.filter(source="Workshop: 19-dekabr 2026").count() == 2
+        assert Notification.objects.filter(user=rahbar, kind="client.lead").count() == 1
+
+    def test_form_encoded_post_is_refused(self, db):
+        res = APIClient().post(WORKSHOP_URL, WORKSHOP_FORM)
+        assert res.status_code == 415
+        assert not Client.objects.exists()

@@ -93,6 +93,30 @@ WORKSHOP_BUSINESS = {
 }
 
 
+def _phone_digits(value):
+    return "".join(ch for ch in str(value or "") if ch.isdigit())
+
+
+def _workshop_phone_ok(phone):
+    """normalize_phone natijasi: O'zbekiston raqami aniq 12 raqam (998 + 9), chet el raqami 11–15 raqam."""
+    digits = phone[1:]
+    return len(digits) == 12 if digits.startswith("998") else 11 <= len(digits) <= 15
+
+
+def _find_contact_by_phone(phone):
+    """CRM'da raqamlar qo'lda turlicha yozilgan bo'lishi mumkin («91 234 56 78», «+998-91-…»):
+    avval aniq moslik, keyin oxirgi 9 raqam bo'yicha solishtiramiz."""
+    contacts = ClientContact.objects.select_related("client")
+    exact = contacts.filter(phone=phone).first()
+    if exact:
+        return exact
+    tail = _phone_digits(phone)[-9:]
+    for contact in contacts.filter(phone__endswith=tail[-2:]).order_by("pk"):
+        if _phone_digits(contact.phone)[-9:] == tail:
+            return contact
+    return None
+
+
 def create_workshop_registration(*, full_name, phone, business):
     """Workshopga ro'yxat. Qaytaradi: (client, yangi_ro'yxatmi)."""
     phone = normalize_phone(phone)
@@ -100,8 +124,8 @@ def create_workshop_registration(*, full_name, phone, business):
     errors = {}
     if not full_name:
         errors["full_name"] = "Ismingizni yozing."
-    if not 12 <= len(phone) <= 16:
-        errors["phone"] = "Telefon raqamini to‘g‘ri yozing, masalan 90 123 45 67."
+    if not _workshop_phone_ok(phone):
+        errors["phone"] = "Telefon raqamini to‘liq yozing, masalan 90 123 45 67."
     if business not in WORKSHOP_BUSINESS:
         errors["business"] = "Biznesingiz turini tanlang."
     if errors:
@@ -109,7 +133,7 @@ def create_workshop_registration(*, full_name, phone, business):
     niche, label = WORKSHOP_BUSINESS[business]
     line = f"Workshop «{WORKSHOP_TITLE}» ({WORKSHOP_DATE}) uchun ro‘yxatdan o‘tdi. Biznesi: {label}."
 
-    existing = ClientContact.objects.select_related("client").filter(phone=phone).first()
+    existing = _find_contact_by_phone(phone)
     if existing:
         client = existing.client
         if line not in client.notes:
@@ -119,14 +143,16 @@ def create_workshop_registration(*, full_name, phone, business):
             return client, True
         return client, False
 
-    if Client.objects.filter(source=WORKSHOP_SOURCE,
-                             created_at__gte=timezone.now() - timedelta(hours=1)).count() >= WORKSHOP_HOURLY_CAP:
-        raise Throttled(detail="Hozir so‘rovlar juda ko‘p. Iltimos, qo‘ng‘iroq qiling: +998 93 644 40 39.")
+    # Reklama trafigida haqiqiy ro'yxat yo'qolmasin: soatlik chegaradan oshsa ham saqlaymiz,
+    # faqat rahbarlarga xabar yubormaymiz (spam bo'lsa telefonlar xabarga ko'milib ketmasin).
+    busy = Client.objects.filter(source=WORKSHOP_SOURCE,
+                                 created_at__gte=timezone.now() - timedelta(hours=1)).count() >= WORKSHOP_HOURLY_CAP
     with transaction.atomic():
         client = Client.objects.create(name=full_name, niche=niche, status="lead", stage="new",
                                        source=WORKSHOP_SOURCE, notes=line)
         ClientContact.objects.create(client=client, full_name=full_name, phone=phone, is_primary=True)
-    _notify_workshop(client, full_name, phone, label, repeat=False)
+    if not busy:
+        _notify_workshop(client, full_name, phone, label, repeat=False)
     return client, True
 
 

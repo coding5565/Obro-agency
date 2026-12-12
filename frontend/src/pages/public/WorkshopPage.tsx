@@ -30,10 +30,17 @@ const PROGRAM: [string, string, number][] = [
 const FAQ: [string, string][] = [
   ['Workshop pullikmi?', 'Yo‘q, tadbirkorlar uchun bepul. Faqat oldindan ro‘yxatdan o‘tish kerak — joylar soni cheklangan.'],
   ['O‘zim bilan nima olib kelay?', 'Telefoningiz va Instagram sahifangiz. Amaliy qismda o‘z sahifangizni o‘sha yerning o‘zida tekshirasiz.'],
-  ['Qayerda bo‘ladi?', W.address ? `${W.place}: ${W.address}. Manzil va eslatmalar Telegram guruhda ham bo‘ladi.` : `${W.place}. Aniq manzil va mo‘ljal Telegram guruhda e’lon qilinadi.`],
+  ['Qayerda bo‘ladi?', W.address ? `${W.place}: ${W.address}.` : `${W.place}. Aniq manzil va mo‘ljalni ro‘yxatdan o‘tganlarga yuboramiz.`],
   ['SMM bilan endi shug‘ullanyapman. Menga to‘g‘ri keladimi?', 'Ha. Workshop Instagram’da mijozi bor biznes egalari va sahifasini o‘zi yuritayotganlar uchun: oddiy tilda, misollar bilan.'],
   ['Workshopdan keyin nima bo‘ladi?', 'Materiallar Telegram guruhda qoladi. Ishtirokchilar uchun bepul audit va SMM xizmatlariga maxsus taklif bor.'],
 ]
+
+// Server bilan bir xil qoida: 9 raqam (90 123 45 67), 998 bilan aniq 12 raqam yoki chet el raqami (11–15 raqam).
+function phoneOk(value: string) {
+  const digits = value.replace(/\D/g, '')
+  if (digits.length === 9) return true
+  return digits.startsWith('998') ? digits.length === 12 : digits.length >= 11 && digits.length <= 15
+}
 
 function scrollToForm() {
   document.getElementById('royxat')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -71,12 +78,18 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
     setReady(true)
   }, [])
   useEffect(() => { if (done) doneRef.current?.focus() }, [done])
+  // Xato bo'lsa birinchi xato maydonga o'tamiz: telefonda klaviatura ostida qolib ketmasin, ekran o'qiydigan dastur ham aytsin.
+  useEffect(() => {
+    const first = (['full_name', 'phone', 'business'] as const).find((key) => errors[key])
+    if (first === 'business') formRef.current?.querySelector<HTMLButtonElement>('fieldset button')?.focus()
+    else if (first) document.getElementById(`ws-${first}`)?.focus()
+  }, [errors])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const local: Errors = {}
     if (!form.full_name.trim()) local.full_name = 'Ismingizni yozing.'
-    if (form.phone.replace(/\D/g, '').length < 9) local.phone = 'Telefon raqamini to‘liq yozing.'
+    if (!phoneOk(form.phone)) local.phone = 'Telefon raqamini to‘liq yozing, masalan 90 123 45 67.'
     if (!form.business) local.business = 'Biznesingiz turini tanlang.'
     setErrors(local)
     if (Object.keys(local).length) return
@@ -113,7 +126,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
             </a>
           </>
         ) : (
-          <p className="mt-2 text-[15.5px] leading-relaxed text-text-2">{W.dateText}, soat {W.timeText}, {W.place}. Savol bo‘lsa: <a href={TELEGRAM} className="font-bold text-bronze underline">Telegram</a> yoki <a href={`tel:${PHONE}`} className="font-bold text-bronze underline">{PHONE_TEXT}</a>.</p>
+          <p className="mt-2 text-[15.5px] leading-relaxed text-text-2">{W.dateText}, soat {W.timeText}, {W.place}. Workshop oldidan siz bilan bog‘lanamiz. Savol bo‘lsa: <a href={TELEGRAM} className="font-bold text-bronze underline">Telegram</a> yoki <a href={`tel:${PHONE}`} className="font-bold text-bronze underline">{PHONE_TEXT}</a>.</p>
         )}
       </div>
     )
@@ -122,7 +135,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="relative rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-30px_rgb(18_18_16/0.45)] ring-2 ring-gold sm:p-7">
       <b className="block font-display text-[21px] leading-tight">Joy band qilish</b>
-      <span className="mt-1 block text-[14.5px] text-text-2">30 soniya. Keyin Telegram guruh havolasi chiqadi.</span>
+      <span className="mt-1 block text-[14.5px] text-text-2">Ism, telefon va biznes turi. {W.groupUrl ? 'Keyin Telegram guruh havolasi chiqadi.' : 'Keyin siz bilan bog‘lanamiz.'}</span>
       <div className="mt-5 space-y-3.5">
         <label className="block">
           <span className="mb-1.5 block text-[13.5px] font-bold">Ismingiz</span>
@@ -166,8 +179,17 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
 
 export function WorkshopPage() {
   const [registered, setRegistered] = useState(false)
+  const [formInView, setFormInView] = useState(false)
   useSiteChrome(W.path)
   useEffect(() => { initPixel(W.pixelId) }, [])
+  // Forma ekranning yuqori 60% qismida bo'lsa, pastki doimiy tugma yashirinadi: formaning o'z tugmasini yopib qo'ymasin.
+  useEffect(() => {
+    const el = document.getElementById('royxat')
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setFormInView(entry.isIntersecting), { rootMargin: '0px 0px -40% 0px' })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   return (
     <div className="landing min-h-screen bg-paper pb-[84px] text-ink lg:pb-0">
       <header className="fixed inset-x-0 top-0 z-40 border-b border-line-soft bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
@@ -308,7 +330,7 @@ export function WorkshopPage() {
       </footer>
 
       {/* Telefonda doim ko'rinadigan tugma: ro'yxatdan oldin — formaga, keyin — Telegram guruhga. */}
-      {(!registered || W.groupUrl) && (
+      {!formInView && (!registered || W.groupUrl) && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white/95 p-2.5 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
           {registered ? (
             <a href={W.groupUrl} target="_blank" rel="noreferrer" onClick={() => trackPixel('Contact')} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[16px] bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98]"><TelegramIcon size={19} />Guruhga qo‘shilish</a>

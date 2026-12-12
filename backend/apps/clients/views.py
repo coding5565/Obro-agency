@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from django.db.models import Prefetch
 from rest_framework import status, viewsets
 from rest_framework.exceptions import ValidationError
+from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -66,6 +67,8 @@ class WorkshopRegistrationView(APIView):
 
     authentication_classes = []
     permission_classes = [AllowAny]
+    # Faqat JSON: boshqa saytdagi yashirin HTML forma (CORS preflight'siz) ro'yxat yubora olmasin.
+    parser_classes = [JSONParser]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "workshop_form"
 

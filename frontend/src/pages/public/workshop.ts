@@ -9,7 +9,7 @@ export const WORKSHOP = {
   startIso: '2026-12-19T14:00:00+05:00',
   endIso: '2026-12-19T15:15:00+05:00',
   minutes: 75,
-  place: 'C-Space, Farg‘ona',
+  place: 'C-Space Academy, Farg‘ona',
   // Aniq manzil yoki mo'ljal (masalan, «Al-Farg‘oniy ko‘chasi, … yonida»). Bo'sh bo'lsa sahifada «manzil guruhda» deyiladi.
   address: '',
   speaker: 'Mirzohid Vahobov',
