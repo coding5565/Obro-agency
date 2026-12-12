@@ -154,6 +154,8 @@ REST_FRAMEWORK = {
         "login": "5/min",
         "lead_hook": "120/min",
         "public_form": "20/hour",
+        # Workshop reklamasidan kelganlar ko'pincha bitta mobil operator IP'si ortida (CGNAT): kengroq limit.
+        "workshop_form": "60/hour",
     },
     "COERCE_DECIMAL_TO_STRING": True,
 }

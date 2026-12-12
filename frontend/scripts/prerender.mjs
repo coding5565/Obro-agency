@@ -67,6 +67,27 @@ function breadcrumbs(page) {
 
 function structuredData(page) {
   const url = SITE + page.path
+  if (page.event) {
+    const e = page.event
+    return jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: e.name,
+      description: e.description,
+      startDate: e.start,
+      endDate: e.end,
+      eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      isAccessibleForFree: true,
+      inLanguage: 'uz',
+      url,
+      image: SITE + (page.image ?? '/og-image.png'),
+      location: { '@type': 'Place', name: e.place, address: { '@type': 'PostalAddress', addressLocality: 'Farg‘ona', addressCountry: 'UZ' } },
+      organizer: { '@type': 'Organization', '@id': ORG_ID, name: 'OBRO AGENCY', url: `${SITE}/` },
+      performer: { '@type': 'Person', name: e.performer },
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'UZS', availability: 'https://schema.org/InStock', url },
+    })
+  }
   if (page.path === '/ru/') {
     return jsonLd({
       '@context': 'https://schema.org',
@@ -131,7 +152,7 @@ function buildHead(html, page, { indexable }) {
   out = setMeta(out, 'name', 'description', page.description)
   out = setMeta(out, 'property', 'og:title', page.title)
   out = setMeta(out, 'property', 'og:description', page.description)
-  out = setMeta(out, 'property', 'og:image', OG_IMAGE)
+  out = setMeta(out, 'property', 'og:image', page.image ? SITE + page.image : OG_IMAGE)
   out = setMeta(out, 'property', 'og:type', page.article ? 'article' : 'website')
   const extra = indexable
     ? [
@@ -152,7 +173,7 @@ function buildHead(html, page, { indexable }) {
         ...(page.parent?.[1] === '/blog/' ? [`<link rel="modulepreload" crossorigin href="/assets/${chunk('blogContent-')}" />`] : []),
         '<meta property="og:image:width" content="1200" />',
         '<meta property="og:image:height" content="630" />',
-        '<meta property="og:image:alt" content="OBRO AGENCY — SMM agentlik, Farg‘ona" />',
+        `<meta property="og:image:alt" content="${escapeHtml(page.event ? `${page.event.name} · 19-dekabr, 14:00, Farg‘ona` : 'OBRO AGENCY — SMM agentlik, Farg‘ona')}" />`,
         '<meta name="twitter:card" content="summary_large_image" />',
         structuredData(page),
       ]

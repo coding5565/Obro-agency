@@ -61,6 +61,26 @@ class AuditRequestView(APIView):
         return Response({"ok": True}, status=status.HTTP_201_CREATED)
 
 
+class WorkshopRegistrationView(APIView):
+    """Workshop landingidagi ro'yxat formasi. Kirish talab qilinmaydi, IP bo'yicha cheklangan."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "workshop_form"
+
+    def post(self, request):
+        data = request.data
+        if not isinstance(data, Mapping):
+            raise ValidationError({"detail": "So‘rov noto‘g‘ri yuborildi."})
+        if str(data.get("website") or "").strip():
+            return Response({"ok": True}, status=status.HTTP_201_CREATED)
+        services.create_workshop_registration(full_name=str(data.get("full_name") or ""),
+                                              phone=str(data.get("phone") or ""),
+                                              business=str(data.get("business") or ""))
+        return Response({"ok": True}, status=status.HTTP_201_CREATED)
+
+
 class ClientContactViewSet(viewsets.ModelViewSet):
     serializer_class = s.ClientContactSerializer
     permission_classes = [ObroPermission]

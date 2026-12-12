@@ -161,3 +161,42 @@ class TestPipelineFields:
         assert api.get("/api/v1/clients/", {"search": "4567"}).data["count"] == 1
         assert api.get("/api/v1/clients/", {"search": "nur_kli"}).data["count"] == 1
 
+
+
+WORKSHOP_URL = "/api/v1/public/workshop/"
+WORKSHOP_FORM = {"full_name": "Sardor", "phone": "+998 91 234 56 78", "business": "cafe"}
+
+
+class TestWorkshopForm:
+    def test_registration_creates_lead_and_notifies(self, rahbar):
+        res = APIClient().post(WORKSHOP_URL, WORKSHOP_FORM, format="json")
+        assert res.status_code == 201
+        client = Client.objects.get(source="Workshop: 19-dekabr 2026")
+        assert client.name == "Sardor" and client.status == "lead" and client.stage == "new"
+        assert client.niche == "restaurant"
+        assert client.contacts.get().phone == "+998912345678"
+        assert "Kafe / restoran" in client.notes
+        assert Notification.objects.filter(user=rahbar, kind="client.lead", link=f"/app/clients/{client.pk}").exists()
+
+    def test_repeat_registration_is_idempotent(self, rahbar):
+        APIClient().post(WORKSHOP_URL, WORKSHOP_FORM, format="json")
+        again = APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "phone": "91 234 56 78"}, format="json")
+        assert again.status_code == 201
+        assert Client.objects.filter(source="Workshop: 19-dekabr 2026").count() == 1
+        assert Notification.objects.filter(user=rahbar, kind="client.lead").count() == 1
+
+    def test_existing_contact_gets_note_not_new_client(self, rahbar):
+        old = Client.objects.create(name="Eski lid", status="lead", stage="contacted", source="Instagram: lid formasi")
+        old.contacts.create(full_name="Sardor", phone="+998912345678", is_primary=True)
+        assert APIClient().post(WORKSHOP_URL, WORKSHOP_FORM, format="json").status_code == 201
+        old.refresh_from_db()
+        assert Client.objects.count() == 1
+        assert "Workshop" in old.notes and old.stage == "contacted"
+
+    def test_validation_and_honeypot(self, db):
+        bad = APIClient().post(WORKSHOP_URL, {"full_name": "", "phone": "12", "business": "xyz"}, format="json")
+        assert bad.status_code == 400
+        assert {"full_name", "phone", "business"} <= set(bad.data)
+        bot = APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "website": "spam"}, format="json")
+        assert bot.status_code == 201
+        assert not Client.objects.exists()

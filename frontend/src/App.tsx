@@ -8,6 +8,7 @@ import { BlogIndexPage, BlogPostPage } from './pages/public/BlogPages'
 import { ContactPage, NotFoundPage, PricesPage } from './pages/public/OtherPages'
 import { ResearchPage } from './pages/public/ResearchPage'
 import { RuPage } from './pages/public/RuPage'
+import { WorkshopPage } from './pages/public/WorkshopPage'
 import { SmmServicePage, TargetServicePage } from './pages/public/ServicePages'
 import { isPanelPath } from './pages/public/site'
 import { AuthProvider } from './shared/auth/AuthProvider'
@@ -51,6 +52,7 @@ export function AppRoutes() {
       <Route caseSensitive path="/tadqiqot/fargona-instagram-2026" element={<ResearchPage />} />
       <Route caseSensitive path="/ru" element={<RuPage />} />
       <Route caseSensitive path="/biz-haqimizda" element={<AboutPage />} />
+      <Route caseSensitive path="/workshop" element={<WorkshopPage />} />
       <Route path="*" element={<CatchAll />} />
     </Routes>
   )

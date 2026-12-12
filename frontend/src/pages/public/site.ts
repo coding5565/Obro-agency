@@ -99,6 +99,8 @@ export interface PageMeta {
   lang?: 'uz' | 'ru'
   alternates?: { uz: string; ru: string } // hreflang: shu sahifaning boshqa tildagi nusxasi
   article?: { published: string; updated: string } // blog maqolasi
+  event?: { name: string; start: string; end: string; place: string; performer: string; description: string } // tadbir (workshop)
+  image?: string // ulashish rasmi (og:image), bo'lmasa umumiy rasm
 }
 
 const HOME_ALTERNATES = { uz: '/', ru: '/ru/' }
@@ -148,6 +150,20 @@ const BASE_PAGES: PageMeta[] = [
     description: 'Farg‘onadagi 57 ta klinika, o‘quv markazi va restoranning Instagram sahifasini tekshirdik: 609 ta postning 82 foizi Reels, faqat 19 foizida chaqiriq bor. Usul va cheklovlari bilan.',
     crumb: 'Tadqiqot',
     article: { published: '2026-12-11', updated: '2026-12-11' },
+  },
+  {
+    path: '/workshop/',
+    title: 'Bepul workshop: Instagram orqali mijoz topish — 19-dekabr, Farg‘ona | OBRO AGENCY',
+    description: 'Tadbirkorlar uchun bepul workshop: 19-dekabr, soat 14:00, C-Space, Farg‘ona. 4 ta xato, ikki biznes sahifasining jonli tahlili va ertadan ishlaydigan tizim. Joylar soni cheklangan.',
+    image: '/og-workshop.png',
+    event: {
+      name: 'Instagram orqali mijoz topish — bepul workshop',
+      start: '2026-12-19T14:00:00+05:00',
+      end: '2026-12-19T15:15:00+05:00',
+      place: 'C-Space, Farg‘ona',
+      performer: 'Mirzohid Vahobov',
+      description: 'Tadbirkorlar uchun bepul workshop: mijozni yo‘qotadigan 4 ta xato, ikki biznesning Instagram sahifasini jonli tahlil, profil, kontent va reklama tizimi.',
+    },
   },
   {
     path: ABOUT_PATH,

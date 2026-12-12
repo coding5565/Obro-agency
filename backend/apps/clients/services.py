@@ -72,3 +72,65 @@ def create_audit_request(*, full_name, phone, instagram):
     notify(managers, "client.lead", f"Saytdan bepul audit so‘rovi: @{username}", body=f"{full_name} · {phone}",
            link=f"/app/clients/{client.pk}")
     return client, True
+
+
+# ───────────────────────── Workshop ro'yxati ─────────────────────────
+# Landing (obroagency.uz/workshop/) formasi. Ro'yxatdan o'tgan odam — agentlik uchun potensial mijoz:
+# CRM voronkasiga «Yangi» bosqichda tushadi. Raqam CRM'da bor bo'lsa — yangi kartochka ochilmaydi, izoh qo'shiladi.
+WORKSHOP_TITLE = "Instagram orqali mijoz topish"
+WORKSHOP_DATE = "19-dekabr 2026"
+WORKSHOP_SOURCE = "Workshop: 19-dekabr 2026"
+WORKSHOP_HOURLY_CAP = 120
+# Formadagi tanlov → (CRM sohasi, ko'rinadigan nomi)
+WORKSHOP_BUSINESS = {
+    "cafe": ("restaurant", "Kafe / restoran"),
+    "education": ("education", "O‘quv markazi"),
+    "beauty": ("beauty", "Go‘zallik"),
+    "clinic": ("clinic", "Klinika"),
+    "retail": ("retail", "Savdo"),
+    "service": ("other", "Xizmat ko‘rsatish"),
+    "other": ("other", "Boshqa"),
+}
+
+
+def create_workshop_registration(*, full_name, phone, business):
+    """Workshopga ro'yxat. Qaytaradi: (client, yangi_ro'yxatmi)."""
+    phone = normalize_phone(phone)
+    full_name = (full_name or "").strip()[:150]
+    errors = {}
+    if not full_name:
+        errors["full_name"] = "Ismingizni yozing."
+    if not 12 <= len(phone) <= 16:
+        errors["phone"] = "Telefon raqamini to‘g‘ri yozing, masalan 90 123 45 67."
+    if business not in WORKSHOP_BUSINESS:
+        errors["business"] = "Biznesingiz turini tanlang."
+    if errors:
+        raise ValidationError(errors)
+    niche, label = WORKSHOP_BUSINESS[business]
+    line = f"Workshop «{WORKSHOP_TITLE}» ({WORKSHOP_DATE}) uchun ro‘yxatdan o‘tdi. Biznesi: {label}."
+
+    existing = ClientContact.objects.select_related("client").filter(phone=phone).first()
+    if existing:
+        client = existing.client
+        if line not in client.notes:
+            client.notes = f"{client.notes}\n{line}".strip()
+            client.save(update_fields=["notes"])
+            _notify_workshop(client, full_name, phone, label, repeat=True)
+            return client, True
+        return client, False
+
+    if Client.objects.filter(source=WORKSHOP_SOURCE,
+                             created_at__gte=timezone.now() - timedelta(hours=1)).count() >= WORKSHOP_HOURLY_CAP:
+        raise Throttled(detail="Hozir so‘rovlar juda ko‘p. Iltimos, qo‘ng‘iroq qiling: +998 93 644 40 39.")
+    with transaction.atomic():
+        client = Client.objects.create(name=full_name, niche=niche, status="lead", stage="new",
+                                       source=WORKSHOP_SOURCE, notes=line)
+        ClientContact.objects.create(client=client, full_name=full_name, phone=phone, is_primary=True)
+    _notify_workshop(client, full_name, phone, label, repeat=False)
+    return client, True
+
+
+def _notify_workshop(client, full_name, phone, label, *, repeat):
+    managers = User.objects.filter(role__in=access.MANAGEMENT_ROLES, is_active=True)
+    title = f"Workshopga ro‘yxat: {full_name}" + (" (CRM’da bor)" if repeat else "")
+    notify(managers, "client.lead", title, body=f"{phone} · {label}", link=f"/app/clients/{client.pk}")
