@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.21',
+    date: '2026-12-12',
+    title: 'Workshop sahifasi va ro‘yxat',
+    changes: [
+      { area: 'obroagency.uz', items: ['Yangi sahifa obroagency.uz/workshop/: 19-dekabrdagi bepul workshopga ro‘yxatdan o‘tish (target reklama uchun)', 'Telefonda pastda doim «Ro‘yxatdan o‘tish» tugmasi turadi', 'Ro‘yxatdan keyin Telegram guruh havolasi chiqadi (havola sozlamaga qo‘shilgach)'] },
+      { area: 'Mijozlar', items: ['Workshopga yozilganlar Voronkaga «Workshop: 19-dekabr 2026» manbasi bilan tushadi, rahbarlarga xabar boradi', 'Raqam CRM’da allaqachon bo‘lsa, yangi kartochka ochilmaydi — eskisiga izoh qo‘shiladi'] },
+      { area: 'Texnik', items: ['Meta Pixel ulanishi tayyor (ID berilganda): ro‘yxat va guruhga o‘tish hodisalari', 'Google uchun tadbir ma’lumoti (sana, joy, bepul) va workshopning o‘z ulashish rasmi'] },
+    ],
+  },
+  {
     version: '1.20',
     date: '2026-12-11',
     title: 'Sayt: blog, tadqiqot, ruscha sahifa',
