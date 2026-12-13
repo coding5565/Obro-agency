@@ -10,14 +10,14 @@ export const WORKSHOP = {
   endIso: '2026-12-19T15:15:00+05:00',
   minutes: 75,
   place: 'C-Space Academy, Farg‘ona',
-  // Aniq manzil yoki mo'ljal (masalan, «Al-Farg‘oniy ko‘chasi, … yonida»). Bo'sh bo'lsa sahifada «manzil guruhda» deyiladi.
+  // Aniq manzil yoki mo'ljal (masalan, «Al-Farg‘oniy ko‘chasi, … yonida»). Bo'sh bo'lsa «ro'yxatdan o'tganlarga yuboramiz» deyiladi.
   address: '',
   speaker: 'Mirzohid Vahobov',
   speakerRole: 'OBRO AGENCY · Xonim.uz kafesi egasi',
-  // Telegram guruh havolasi (https://t.me/+…). Ro'yxatdan o'tgach shu tugma chiqadi.
-  groupUrl: '',
+  // Telegram kanal havolasi. Ro'yxatdan o'tgach «Kanalga qo'shilish» tugmasi chiqadi; bo'sh bo'lsa chiqmaydi.
+  telegramUrl: 'https://t.me/obrooagency',
   // Meta Pixel ID (Events Manager → Data sources). Bo'sh bo'lsa piksel yuklanmaydi.
-  pixelId: '',
+  pixelId: '1423990276205526',
 }
 
 export const WORKSHOP_BUSINESS: [string, string][] = [

@@ -8,6 +8,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.23',
+    date: '2026-12-13',
+    title: 'Workshop: Telegram kanal va Meta Pixel',
+    changes: [
+      { area: 'obroagency.uz', items: ['Ro‘yxatdan o‘tgach «Kanalga qo‘shilish» tugmasi chiqadi (t.me/obrooagency); telefonda u pastda ham turadi', 'Meta Pixel ulandi: sahifa ochilishi, ro‘yxatdan o‘tish (Lead) va kanalga o‘tish reklama kabinetida ko‘rinadi'] },
+    ],
+  },
+  {
     version: '1.22',
     date: '2026-12-12',
     title: 'Workshop formasi: tuzatishlar',
