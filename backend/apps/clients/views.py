@@ -1,7 +1,8 @@
 from collections.abc import Mapping
 
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch, Q
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
@@ -31,6 +32,35 @@ class ClientViewSet(viewsets.ModelViewSet):
         projects = Project.objects.select_related("tariff_version__tariff")
         return visible_clients(self.request.user).select_related("owner", "offered_tariff").prefetch_related(
             "contacts", "social_accounts", Prefetch("projects", queryset=projects))
+
+    @staticmethod
+    def _source_q(source, user):
+        # Workshop: yangi lidlar (manbasi workshop) + CRM'da oldin bor bo'lib, workshopga yozilganlar (izohida qator).
+        # Izoh ichki maydon: u bo'yicha faqat izohni ko'ra oladiganlar filtrlaydi (serializer bilan bir xil qoida).
+        q = Q(source=source)
+        if source == services.WORKSHOP_SOURCE and user.has_obro_perm(access.CLIENTS_MANAGE):
+            q |= Q(notes__contains=services.WORKSHOP_NOTE)
+        return q
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        source = self.request.query_params.get("source", "").strip()
+        if source and self.action == "list":
+            queryset = queryset.filter(self._source_q(source, self.request.user))
+        return queryset
+
+    @action(detail=False)
+    def sources(self, request):
+        """«Manba» filtri uchun: foydalanuvchi ko'radigan mijozlarning manbalari va soni (eng ko'pi birinchi)."""
+        visible = visible_clients(request.user)
+        # distinct=True: loyihalar orqali ko'rinadigan mijoz (bir nechta loyihasi bo'lsa) bir martadan sanalsin.
+        rows = list(visible.exclude(source="").values("source").annotate(count=Count("id", distinct=True))
+                    .order_by("-count", "source")[:100])
+        workshop = visible.filter(self._source_q(services.WORKSHOP_SOURCE, request.user)).count()
+        rows = [row for row in rows if row["source"] != services.WORKSHOP_SOURCE]
+        if workshop:
+            rows.insert(0, {"source": services.WORKSHOP_SOURCE, "count": workshop})
+        return Response(rows)
 
     def perform_create(self, serializer):
         client = serializer.save()

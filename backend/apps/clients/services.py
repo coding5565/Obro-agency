@@ -79,6 +79,8 @@ def create_audit_request(*, full_name, phone, instagram):
 # CRM voronkasiga «Yangi» bosqichda tushadi. Raqam CRM'da bor bo'lsa — yangi kartochka ochilmaydi, izoh qo'shiladi.
 WORKSHOP_TITLE = "Instagram orqali mijoz topish"
 WORKSHOP_DATE = "19-dekabr 2026"
+# CRM'da oldin bor mijoz workshopga yozilsa, manbasi o'zgarmaydi — izohiga shu qator qo'shiladi (filtr ham shu bo'yicha).
+WORKSHOP_NOTE = f"Workshop «{WORKSHOP_TITLE}» ({WORKSHOP_DATE}) uchun ro‘yxatdan o‘tdi."
 WORKSHOP_SOURCE = "Workshop: 19-dekabr 2026"
 WORKSHOP_HOURLY_CAP = 120
 # Formadagi tanlov → (CRM sohasi, ko'rinadigan nomi)
@@ -131,7 +133,7 @@ def create_workshop_registration(*, full_name, phone, business):
     if errors:
         raise ValidationError(errors)
     niche, label = WORKSHOP_BUSINESS[business]
-    line = f"Workshop «{WORKSHOP_TITLE}» ({WORKSHOP_DATE}) uchun ro‘yxatdan o‘tdi. Biznesi: {label}."
+    line = f"{WORKSHOP_NOTE} Biznesi: {label}."
 
     existing = _find_contact_by_phone(phone)
     if existing:

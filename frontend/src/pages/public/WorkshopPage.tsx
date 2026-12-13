@@ -11,7 +11,7 @@ import { WORKSHOP as W, WORKSHOP_BUSINESS } from './workshop'
 import '../landing/landing.css'
 
 // Bepul workshop landingi: target reklamadan kelgan odam ro'yxatdan o'tadi (CRM'ga lid bo'lib tushadi),
-// keyin Telegram kanalga qo'shiladi. Matnlar workshop taqdimoti va reklama videolaridagi va'dalardan.
+// keyin workshop Telegram guruhiga qo'shiladi. Matnlar workshop taqdimoti va reklama videolaridagi va'dalardan.
 
 const GAINS: [string, string, string][] = [
   ['01', 'Nimalarni o‘zgartirish', 'Mijozni yo‘qotadigan 4 ta xato: auditoriya, kontent, profil va direkt. Qaysi biri sizda borligini o‘sha yerning o‘zida bilib olasiz.'],
@@ -32,7 +32,7 @@ const FAQ: [string, string][] = [
   ['O‘zim bilan nima olib kelay?', 'Telefoningiz va Instagram sahifangiz. Amaliy qismda o‘z sahifangizni o‘sha yerning o‘zida tekshirasiz.'],
   ['Qayerda bo‘ladi?', W.address ? `${W.place}: ${W.address}.` : `${W.place}. Aniq manzil va mo‘ljalni ro‘yxatdan o‘tganlarga yuboramiz.`],
   ['SMM bilan endi shug‘ullanyapman. Menga to‘g‘ri keladimi?', 'Ha. Workshop Instagram’da mijozi bor biznes egalari va sahifasini o‘zi yuritayotganlar uchun: oddiy tilda, misollar bilan.'],
-  ['Workshopdan keyin nima bo‘ladi?', 'Materiallar Telegram kanalimizda bo‘ladi. Ishtirokchilar uchun bepul audit va SMM xizmatlariga maxsus taklif bor.'],
+  ['Workshopdan keyin nima bo‘ladi?', 'Materiallar workshop Telegram guruhida bo‘ladi. Ishtirokchilar uchun bepul audit va SMM xizmatlariga maxsus taklif bor.'],
 ]
 
 // Server bilan bir xil qoida: 9 raqam (90 123 45 67), 998 bilan aniq 12 raqam yoki chet el raqami (11–15 raqam).
@@ -119,10 +119,10 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
         <h3 ref={doneRef} tabIndex={-1} className="mt-4 font-display text-[23px] leading-tight font-bold outline-none">Joyingiz band, {form.full_name.trim()}!</h3>
         {W.telegramUrl ? (
           <>
-            <p className="mt-2 text-[15.5px] leading-relaxed text-text-2">Oxirgi qadam: Telegram kanalimizga qo‘shiling. Workshop eslatmalari va materiallari o‘sha yerda bo‘ladi.</p>
+            <p className="mt-2 text-[15.5px] leading-relaxed text-text-2">Oxirgi qadam: workshop Telegram guruhiga qo‘shiling. Eslatmalar va materiallar o‘sha yerda bo‘ladi.</p>
             <a href={W.telegramUrl} target="_blank" rel="noreferrer" onClick={() => trackPixel('Contact')}
               className="mt-5 inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-[16px] font-extrabold text-ivory active:scale-[0.98]">
-              <TelegramIcon size={19} />Kanalga qo‘shilish
+              <TelegramIcon size={19} />Guruhga qo‘shilish
             </a>
           </>
         ) : (
@@ -135,7 +135,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="relative rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-30px_rgb(18_18_16/0.45)] ring-2 ring-gold sm:p-7">
       <b className="block font-display text-[21px] leading-tight">Joy band qilish</b>
-      <span className="mt-1 block text-[14.5px] text-text-2">Ism, telefon va biznes turi. {W.telegramUrl ? 'Keyin Telegram kanal havolasi chiqadi.' : 'Keyin siz bilan bog‘lanamiz.'}</span>
+      <span className="mt-1 block text-[14.5px] text-text-2">Ism, telefon va biznes turi. {W.telegramUrl ? 'Keyin Telegram guruh havolasi chiqadi.' : 'Keyin siz bilan bog‘lanamiz.'}</span>
       <div className="mt-5 space-y-3.5">
         <label className="block">
           <span className="mb-1.5 block text-[13.5px] font-bold">Ismingiz</span>
@@ -329,11 +329,11 @@ export function WorkshopPage() {
         </div>
       </footer>
 
-      {/* Telefonda doim ko'rinadigan tugma: ro'yxatdan oldin — formaga, keyin — Telegram kanalga. */}
+      {/* Telefonda doim ko'rinadigan tugma: ro'yxatdan oldin — formaga, keyin — Telegram guruhga. */}
       {!formInView && (!registered || W.telegramUrl) && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white/95 p-2.5 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
           {registered ? (
-            <a href={W.telegramUrl} target="_blank" rel="noreferrer" onClick={() => trackPixel('Contact')} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[16px] bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98]"><TelegramIcon size={19} />Kanalga qo‘shilish</a>
+            <a href={W.telegramUrl} target="_blank" rel="noreferrer" onClick={() => trackPixel('Contact')} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[16px] bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98]"><TelegramIcon size={19} />Guruhga qo‘shilish</a>
           ) : (
             <button type="button" onClick={scrollToForm} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[16px] bg-ink text-[16px] font-extrabold text-ivory active:scale-[0.98]">Ro‘yxatdan o‘tish · bepul<ArrowRight size={18} /></button>
           )}

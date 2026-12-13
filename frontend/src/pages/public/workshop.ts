@@ -14,8 +14,8 @@ export const WORKSHOP = {
   address: '',
   speaker: 'Mirzohid Vahobov',
   speakerRole: 'OBRO AGENCY · Xonim.uz kafesi egasi',
-  // Telegram kanal havolasi. Ro'yxatdan o'tgach «Kanalga qo'shilish» tugmasi chiqadi; bo'sh bo'lsa chiqmaydi.
-  telegramUrl: 'https://t.me/obrooagency',
+  // Workshop Telegram guruhining taklif havolasi. Ro'yxatdan o'tgach «Guruhga qo'shilish» tugmasi chiqadi; bo'sh bo'lsa chiqmaydi.
+  telegramUrl: 'https://t.me/+ZkemTGY9G4M5OGY6',
   // Meta Pixel ID (Events Manager → Data sources). Bo'sh bo'lsa piksel yuklanmaydi.
   pixelId: '1423990276205526',
 }

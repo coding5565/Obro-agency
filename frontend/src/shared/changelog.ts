@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24',
+    date: '2026-12-13',
+    title: 'Workshop guruhi va lidlar filtri',
+    changes: [
+      { area: 'Mijozlar', items: ['«Manba» filtri: masalan, faqat workshopga yozilganlarni ko‘rish (CRM’da oldin bor bo‘lib, workshopga yozilganlar ham chiqadi)', 'Ro‘yxatda «Telefon» ustuni: bosilsa qo‘ng‘iroq qilinadi', 'Manba tanlanganda eng yangi lid birinchi turadi va qo‘shilgan sanasi ko‘rinadi'] },
+      { area: 'obroagency.uz', items: ['Workshopga ro‘yxatdan o‘tgach «Guruhga qo‘shilish» tugmasi workshop Telegram guruhiga olib boradi'] },
+    ],
+  },
+  {
     version: '1.23',
     date: '2026-12-13',
     title: 'Workshop: Telegram kanal va Meta Pixel',

@@ -35,6 +35,12 @@ function initials(name?: string | null) {
   return (name ?? '?').split(' ').filter((word) => /^\p{L}/u.test(word)).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || '?'
 }
 
+type ClientSource = { source: string; count: number }
+
+function primaryPhone(client: Client) {
+  return (client.contacts.find((contact) => contact.is_primary && contact.phone) ?? client.contacts.find((contact) => contact.phone))?.phone ?? ''
+}
+
 function amount(client: Client) {
   return Number(client.expected_amount ?? 0) || 0
 }
@@ -45,16 +51,21 @@ export function ClientsPage() {
   const [params, setParams] = useSearchParams()
   const view: ClientView = params.get('view') === 'list' || (!params.get('view') && !manage) ? 'list' : 'board'
   const setView = (next: ClientView) => { const p = new URLSearchParams(params); p.set('view', next); setParams(p, { replace: true }) }
+  // Manba URL'da turadi: «?source=Workshop: 19-dekabr 2026» havolasi to'g'ridan-to'g'ri workshop lidlarini ochadi.
+  const source = params.get('source') ?? ''
+  const setSource = (next: string) => { const p = new URLSearchParams(params); if (next) p.set('source', next); else p.delete('source'); setParams(p, { replace: true }) }
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [script, setScript] = useState(false)
   const [creating, setCreating] = useState(false)
-  const queryKey = ['clients', search, status, view]
+  const queryKey = ['clients', search, status, view, source]
   const list = useQuery({
     queryKey,
-    // Instagram nomlari '@'siz saqlanadi: «@nom» deb qidirilsa ham topilsin.
-    queryFn: () => get<Page<Client>>('/clients/', { search: search.trim().replace(/(^|\s)@+/g, '$1'), status, page_size: view === 'board' ? 500 : undefined }),
+    // Instagram nomlari '@'siz saqlanadi: «@nom» deb qidirilsa ham topilsin. Manba tanlansa — eng yangi lid birinchi.
+    queryFn: () => get<Page<Client>>('/clients/', { search: search.trim().replace(/(^|\s)@+/g, '$1'), status, source,
+      ordering: source ? '-created_at' : undefined, page_size: view === 'board' || source ? 500 : undefined }),
   })
+  const sources = useQuery({ queryKey: ['clients', 'sources'], queryFn: () => get<ClientSource[]>('/clients/sources/') })
   const open = list.data?.results.filter((c) => OPEN_STAGES.includes(c.stage)) ?? []
   const openSum = open.reduce((sum, c) => sum + amount(c), 0)
   const subtitle = !list.data ? undefined : view === 'board'
@@ -76,14 +87,20 @@ export function ClientsPage() {
           <option value="">Barcha holatlar</option>
           {CLIENT_STATUSES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
+        <Select value={source} onChange={(e) => setSource(e.target.value)} className="max-w-[280px]" aria-label="Manba">
+          <option value="">Barcha manbalar</option>
+          {source && !sources.data?.some((s) => s.source === source) && <option value={source}>{source}</option>}
+          {sources.data?.map((s) => <option key={s.source} value={s.source}>{s.source} · {s.count}</option>)}
+        </Select>
       </div>
       {list.isLoading ? <Spinner /> : list.error ? <ErrorBox error={list.error} /> : view === 'board' ? (
         <PipelineBoard clients={list.data?.results ?? []} queryKey={queryKey} canMove={manage} />
       ) : list.data?.results.length === 0 ? <Empty title="Mijoz topilmadi" /> : (
-        <Table head={['Mijoz', 'Soha', 'Holat', 'Bosqich', 'Tarif', 'Instagram']}>
+        <Table head={['Mijoz', 'Telefon', 'Soha', 'Holat', 'Bosqich', 'Tarif', 'Instagram']}>
           {list.data?.results.map((c) => (
             <tr key={c.id}>
-              <td><Link to={`/app/clients/${c.id}`} className="font-semibold hover:text-bronze">{c.name}</Link><div className="text-[12px] text-muted">{c.city}</div></td>
+              <td><Link to={`/app/clients/${c.id}`} className="font-semibold hover:text-bronze">{c.name}</Link><div className="text-[12px] text-muted">{[c.city, source && date(c.created_at)].filter(Boolean).join(' · ')}</div></td>
+              <td className="num whitespace-nowrap text-[12.5px]">{primaryPhone(c) ? <a href={`tel:${primaryPhone(c)}`} className="hover:text-bronze">{primaryPhone(c)}</a> : '—'}</td>
               <td>{c.niche_label}</td>
               <td><StatusBadge status={c.status} label={c.status_label} /></td>
               <td><Badge tone={STAGES.find((st) => st.key === c.stage)?.tone ?? 'draft'}>{c.stage_label}</Badge></td>

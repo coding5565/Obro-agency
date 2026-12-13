@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 from rest_framework.throttling import ScopedRateThrottle
 
 from apps.catalog.models import Tariff
-from apps.clients.models import Client, SocialAccount
+from apps.clients.models import Client, Project, ProjectAssignment, SocialAccount
 from apps.clients.services import instagram_username
 from apps.notifications.models import Notification
 from tests.conftest import api_for
@@ -230,3 +230,42 @@ class TestWorkshopForm:
         res = APIClient().post(WORKSHOP_URL, WORKSHOP_FORM)
         assert res.status_code == 415
         assert not Client.objects.exists()
+
+
+class TestSourceFilter:
+    def test_workshop_filter_includes_existing_clients_with_note(self, rahbar):
+        APIClient().post(WORKSHOP_URL, WORKSHOP_FORM, format="json")
+        old = Client.objects.create(name="Eski mijoz", status="active", stage="won", source="Tavsiya")
+        old.contacts.create(full_name="Ali", phone="+998907654321", is_primary=True)
+        APIClient().post(WORKSHOP_URL, {**WORKSHOP_FORM, "full_name": "Ali", "phone": "90 765 43 21"}, format="json")
+        Client.objects.create(name="Boshqa lid", source="Instagram: lid formasi")
+        api = api_for(rahbar)
+        res = api.get("/api/v1/clients/", {"source": "Workshop: 19-dekabr 2026"})
+        assert res.status_code == 200
+        assert {c["name"] for c in res.data["results"]} == {"Sardor", "Eski mijoz"}
+        assert {c["name"] for c in api.get("/api/v1/clients/", {"source": "Tavsiya"}).data["results"]} == {"Eski mijoz"}
+        sources = api.get("/api/v1/clients/sources/").data
+        assert sources[0] == {"source": "Workshop: 19-dekabr 2026", "count": 2}
+        assert {"source": "Instagram: lid formasi", "count": 1} in sources
+
+    def test_sources_respect_visibility(self, project, team):
+        # SMM izohni ko'rmaydi: izohdagi workshop qatori bo'yicha ham topa olmasin.
+        project.client.source = "Tavsiya"
+        project.client.notes = "Workshop «Instagram orqali mijoz topish» (19-dekabr 2026) uchun ro‘yxatdan o‘tdi. Biznesi: Klinika."
+        project.client.save(update_fields=["source", "notes"])
+        Client.objects.create(name="Begona lid", source="Workshop: 19-dekabr 2026")
+        api = api_for(team["smm"])
+        assert api.get("/api/v1/clients/sources/").data == [{"source": "Tavsiya", "count": 1}]
+        assert api.get("/api/v1/clients/", {"source": "Workshop: 19-dekabr 2026"}).data["count"] == 0
+
+    def test_sources_count_client_once_with_several_projects(self, project, team):
+        # Shartnoma yangilangan mijoz: SMM ikkala loyihada ham bor — ro'yxatda u bitta mijoz.
+        project.client.source = "Tavsiya"
+        project.client.save(update_fields=["source"])
+        second = Project.objects.create(client=project.client, tariff_version=project.tariff_version, price=project.price,
+                                        currency=project.currency, start_date=project.start_date)
+        ProjectAssignment.objects.create(project=second, user=team["smm"], position=team["smm"].positions.first(),
+                                         started_at=project.start_date)
+        api = api_for(team["smm"])
+        assert api.get("/api/v1/clients/sources/").data == [{"source": "Tavsiya", "count": 1}]
+        assert api.get("/api/v1/clients/", {"source": "Tavsiya"}).data["count"] == 1
